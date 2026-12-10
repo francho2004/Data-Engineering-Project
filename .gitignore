@@ -1,0 +1,27 @@
+# Data never goes to Git: it is reproduced with `python -m extract all`
+data/
+/goodreads_books_young_adult.json
+*.part
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# dbt
+warehouse/target/
+warehouse/logs/
+# machine-specific settings
+src/.env
+
+# dbt local user id
+warehouse/.user.yml
+
+# Moodle submissions, assignment brief and personal notes
+entrega/
+DataEng-lab-v11.pdf
+problemas_esquema_IA.txt
+
+# backups and archives
+*.zip

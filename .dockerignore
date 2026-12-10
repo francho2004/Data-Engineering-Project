@@ -1,0 +1,10 @@
+data/
+.venv/
+**/__pycache__/
+.pytest_cache/
+warehouse/target/
+warehouse/logs/
+*.json
+*.pdf
+docs/
+src/

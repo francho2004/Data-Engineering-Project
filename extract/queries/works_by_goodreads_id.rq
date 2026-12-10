@@ -1,0 +1,22 @@
+# Goodreads work ID (P8383) -> attributes of the literary work in Wikidata.
+# {{VALUES}} is replaced by quoted numeric Goodreads work IDs.
+SELECT ?grWorkId ?work
+       (SAMPLE(?titleEn) AS ?title)
+       (GROUP_CONCAT(DISTINCT ?langEn; separator="|") AS ?languages)
+       (GROUP_CONCAT(DISTINCT ?countryEn; separator="|") AS ?countriesOfOrigin)
+       (MIN(?pub) AS ?firstPublished)
+       (GROUP_CONCAT(DISTINCT ?genreEn; separator="|") AS ?genres)
+       (GROUP_CONCAT(DISTINCT ?authorQid; separator="|") AS ?authors)
+       (COUNT(DISTINCT ?award) AS ?numAwards)
+WHERE {
+  VALUES ?grWorkId { {{VALUES}} }
+  ?work wdt:P8383 ?grWorkId .
+  OPTIONAL { ?work rdfs:label ?titleEn . FILTER(LANG(?titleEn) = "en") }
+  OPTIONAL { ?work wdt:P407 ?l . ?l rdfs:label ?langEn . FILTER(LANG(?langEn) = "en") }
+  OPTIONAL { ?work wdt:P495 ?c . ?c rdfs:label ?countryEn . FILTER(LANG(?countryEn) = "en") }
+  OPTIONAL { ?work wdt:P577 ?pub . FILTER(isLiteral(?pub)) }
+  OPTIONAL { ?work wdt:P136 ?gn . ?gn rdfs:label ?genreEn . FILTER(LANG(?genreEn) = "en") }
+  OPTIONAL { ?work wdt:P50 ?a . BIND(STRAFTER(STR(?a), "entity/") AS ?authorQid) }
+  OPTIONAL { ?work wdt:P166 ?award }
+}
+GROUP BY ?grWorkId ?work

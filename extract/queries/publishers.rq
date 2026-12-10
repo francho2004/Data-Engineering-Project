@@ -1,0 +1,22 @@
+# Publisher name (as written in Goodreads) -> Wikidata publisher and its country.
+# Publishers have no Goodreads ID, so the match is on the English label or alias, restricted to items
+# that are a publishing house (Q2085381), book publisher (Q1320047) or imprint (Q2608849), or a subclass.
+# Imprints often lack a country (P17); the country of the parent organisation (P749) is returned as a fallback.
+# {{VALUES}} is replaced by escaped "name"@en literals.
+SELECT ?name ?publisher
+       (SAMPLE(?labelEn) AS ?label)
+       (GROUP_CONCAT(DISTINCT ?countryEn; separator="|") AS ?countries)
+       (GROUP_CONCAT(DISTINCT ?parentCountryEn; separator="|") AS ?parentCountries)
+WHERE {
+  VALUES ?name { {{VALUES}} }
+  { ?publisher rdfs:label ?name } UNION { ?publisher skos:altLabel ?name }
+  FILTER EXISTS {
+    VALUES ?cls { wd:Q2085381 wd:Q1320047 wd:Q2608849 }
+    ?publisher wdt:P31/wdt:P279* ?cls
+  }
+  OPTIONAL { ?publisher rdfs:label ?labelEn . FILTER(LANG(?labelEn) = "en") }
+  OPTIONAL { ?publisher wdt:P17 ?c . ?c rdfs:label ?countryEn . FILTER(LANG(?countryEn) = "en") }
+  OPTIONAL { ?publisher wdt:P749 ?parent . ?parent wdt:P17 ?pc .
+             ?pc rdfs:label ?parentCountryEn . FILTER(LANG(?parentCountryEn) = "en") }
+}
+GROUP BY ?name ?publisher

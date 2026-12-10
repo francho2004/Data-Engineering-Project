@@ -1,0 +1,9 @@
+# Goodreads book (edition) ID (P2969) -> Wikidata edition item and the work it belongs to (P629).
+# Some items carry P2969 directly on the work; then ?work is empty and the item itself is the work.
+# {{VALUES}} is replaced by quoted numeric Goodreads book IDs.
+SELECT ?grBookId ?edition ?work
+WHERE {
+  VALUES ?grBookId { {{VALUES}} }
+  ?edition wdt:P2969 ?grBookId .
+  OPTIONAL { ?edition wdt:P629 ?work }
+}

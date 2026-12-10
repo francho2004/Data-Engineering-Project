@@ -1,0 +1,290 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Book Ratings Data Mart</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one wide schema plate in the middle of the page, header above, three short notes below (same system as v1) */
+:root {
+  --bg: #f3f5f8;
+  --panel: #ffffff;
+  --fg: #19202c;
+  --muted: #5d6779;
+  --line: #c9d0db;
+  --edge: #7b8596;
+  --fact: #0d6b70;
+  --dim: #2f4f86;
+  --on-hdr: #ffffff;
+  --wd: #23804f;
+  --der: #a65f00;
+  --miss: #b3373a;
+  --miss-bg: #fbe9e9;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --panel: #1a2029; --fg: #e3e8ef; --muted: #98a2b3; --line: #343d4b; --edge: #8892a3;
+    --fact: #1c8d92; --dim: #4568a8; --on-hdr: #ffffff; --wd: #5cc98c; --der: #e3a24a;
+    --miss: #f08080; --miss-bg: #3a2124;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --panel: #1a2029; --fg: #e3e8ef; --muted: #98a2b3; --line: #343d4b; --edge: #8892a3;
+  --fact: #1c8d92; --dim: #4568a8; --on-hdr: #ffffff; --wd: #5cc98c; --der: #e3a24a;
+  --miss: #f08080; --miss-bg: #3a2124;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+}
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 56px;
+  display: grid; gap: 28px;
+}
+header { display: grid; gap: 10px; max-width: 72ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); }
+header strong { color: var(--fg); font-weight: 600; }
+
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.scroll { overflow-x: auto; padding: 20px; }
+.schema { display: block; width: 100%; min-width: 900px; height: auto; }
+figcaption { border-top: 1px solid var(--line); padding: 12px 20px; color: var(--muted); font-size: 14px; }
+
+.schema .box { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+.schema .tbl-fact .box { stroke: var(--fact); stroke-width: 2; }
+.schema .tbl-fact .hdr { fill: var(--fact); }
+.schema .tbl-dim .hdr { fill: var(--dim); }
+.schema .hname { fill: var(--on-hdr); font-family: var(--font-display); font-weight: 600; font-size: 14px; }
+.schema .hkind { fill: var(--on-hdr); opacity: .78; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .08em; }
+.schema .key { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+.schema .col { font-family: var(--font-mono); font-size: 11.5px; fill: var(--fg); }
+.schema .keycol { font-weight: 600; }
+.schema .col.src-wd { fill: var(--wd); font-weight: 500; }
+.schema .col.src-der { fill: var(--der); }
+.schema .col.src-miss { fill: var(--miss); font-weight: 500; }
+.schema .missbg { fill: var(--miss-bg); }
+.schema .typ { fill: var(--muted); font-family: var(--font-mono); font-size: 10.5px; }
+.schema .div { stroke: var(--line); stroke-width: 1; }
+.schema .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.schema .card { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.schema .lgtitle { fill: var(--fg); font-family: var(--font-display); font-weight: 600; font-size: 13px; }
+.schema .lg { fill: var(--muted); font-family: var(--font-body); font-size: 12px; }
+.schema .sw.src-gr { fill: var(--fg); }
+.schema .sw.src-wd { fill: var(--wd); }
+.schema .sw.src-der { fill: var(--der); }
+.schema .sw.src-miss { fill: var(--miss); }
+
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.notes section { min-width: 0; display: grid; gap: 8px; align-content: start; }
+.notes h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 0; }
+.notes p, .notes ul { margin: 0; color: var(--muted); font-size: 14.5px; }
+.notes ul { padding-left: 18px; display: grid; gap: 6px; }
+code { font-family: var(--font-mono); font-size: .9em; color: var(--fg); }
+.wd { color: var(--wd); font-weight: 600; }
+.miss { color: var(--miss); font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Data Engineering · Milestone 1 · Kimball · Version 2</span>
+    <h1>Book Ratings Data Mart</h1>
+    <p>Star schema with <strong>one row per rating</strong> a user gives to a book. Goodreads provides the books, ratings and reviews; <span class="wd">Wikidata</span> adds author nationality and publisher country.</p>
+  </header>
+
+  <figure>
+    <div class="scroll">
+<svg viewBox="0 0 1100 660" role="img" aria-label="Star schema: Fact_Book_Ratings in the centre, linked one-to-many to Dim_Author, Dim_Book, Dim_Publisher, Dim_User and Dim_Date." class="schema">
+<polyline class="edge" points="550,132 550,200"/>
+<text class="card" x="542" y="147" text-anchor="middle">1</text>
+<text class="card" x="558" y="193" text-anchor="middle">N</text>
+<polyline class="edge" points="300,280 420,280"/>
+<text class="card" x="311" y="292" text-anchor="middle">1</text>
+<text class="card" x="409" y="276" text-anchor="middle">N</text>
+<polyline class="edge" points="800,235 680,235"/>
+<text class="card" x="789" y="231" text-anchor="middle">1</text>
+<text class="card" x="691" y="247" text-anchor="middle">N</text>
+<polyline class="edge" points="300,506 360,506 360,380 420,380"/>
+<text class="card" x="311" y="518" text-anchor="middle">1</text>
+<text class="card" x="409" y="376" text-anchor="middle">N</text>
+<polyline class="edge" points="800,494 740,494 740,380 680,380"/>
+<text class="card" x="789" y="490" text-anchor="middle">1</text>
+<text class="card" x="691" y="392" text-anchor="middle">N</text>
+<g class="tbl tbl-dim">
+<rect class="box" x="425" y="20" width="250" height="112" rx="6"/>
+<path class="hdr" d="M425,50 V26 Q425,20 431,20 H669 Q675,20 675,26 V50 Z"/>
+<text class="hname" x="437" y="40">Dim_Author</text>
+<text class="hkind" x="665" y="39" text-anchor="end">DIMENSION</text>
+<text class="key" x="435" y="64">PK</text>
+<text class="col keycol" x="463" y="64">author_key</text>
+<text class="typ" x="665" y="64" text-anchor="end">int</text>
+<text class="col src-gr" x="463" y="82">author_id</text>
+<text class="typ" x="665" y="82" text-anchor="end">text</text>
+<text class="col src-gr" x="463" y="100">author_name</text>
+<text class="typ" x="665" y="100" text-anchor="end">text</text>
+<text class="col src-wd" x="463" y="118">nationality</text>
+<text class="typ" x="665" y="118" text-anchor="end">text</text>
+<line class="div" x1="433" y1="70" x2="667" y2="70"/>
+</g>
+<g class="tbl tbl-dim">
+<rect class="box" x="40" y="170" width="260" height="220" rx="6"/>
+<path class="hdr" d="M40,200 V176 Q40,170 46,170 H294 Q300,170 300,176 V200 Z"/>
+<text class="hname" x="52" y="190">Dim_Book</text>
+<text class="hkind" x="290" y="189" text-anchor="end">DIMENSION</text>
+<text class="key" x="50" y="214">PK</text>
+<text class="col keycol" x="78" y="214">book_key</text>
+<text class="typ" x="290" y="214" text-anchor="end">int</text>
+<text class="col src-gr" x="78" y="232">isbn13</text>
+<text class="typ" x="290" y="232" text-anchor="end">char(13)</text>
+<text class="col src-gr" x="78" y="250">isbn10</text>
+<text class="typ" x="290" y="250" text-anchor="end">char(10)</text>
+<text class="col src-gr" x="78" y="268">title</text>
+<text class="typ" x="290" y="268" text-anchor="end">text</text>
+<text class="col src-gr" x="78" y="286">publication_yr</text>
+<text class="typ" x="290" y="286" text-anchor="end">smallint</text>
+<text class="col src-gr" x="78" y="304">page_count</text>
+<text class="typ" x="290" y="304" text-anchor="end">int</text>
+<text class="col src-gr" x="78" y="322">edition_count</text>
+<text class="typ" x="290" y="322" text-anchor="end">int</text>
+<text class="col src-gr" x="78" y="340">language_code</text>
+<text class="typ" x="290" y="340" text-anchor="end">text</text>
+<text class="col src-der" x="78" y="358">primary_genre</text>
+<text class="typ" x="290" y="358" text-anchor="end">text</text>
+<text class="col src-der" x="78" y="376">sub_genre</text>
+<text class="typ" x="290" y="376" text-anchor="end">text</text>
+<line class="div" x1="48" y1="220" x2="292" y2="220"/>
+</g>
+<g class="tbl tbl-dim">
+<rect class="box" x="800" y="170" width="260" height="94" rx="6"/>
+<path class="hdr" d="M800,200 V176 Q800,170 806,170 H1054 Q1060,170 1060,176 V200 Z"/>
+<text class="hname" x="812" y="190">Dim_Publisher</text>
+<text class="hkind" x="1050" y="189" text-anchor="end">DIMENSION</text>
+<text class="key" x="810" y="214">PK</text>
+<text class="col keycol" x="838" y="214">publisher_key</text>
+<text class="typ" x="1050" y="214" text-anchor="end">int</text>
+<text class="col src-gr" x="838" y="232">publisher_name</text>
+<text class="typ" x="1050" y="232" text-anchor="end">text</text>
+<text class="col src-wd" x="838" y="250">country</text>
+<text class="typ" x="1050" y="250" text-anchor="end">text</text>
+<line class="div" x1="808" y1="220" x2="1052" y2="220"/>
+</g>
+<g class="tbl tbl-fact">
+<rect class="box" x="420" y="200" width="260" height="220" rx="6"/>
+<path class="hdr" d="M420,230 V206 Q420,200 426,200 H674 Q680,200 680,206 V230 Z"/>
+<text class="hname" x="432" y="220">Fact_Book_Ratings</text>
+<text class="hkind" x="670" y="219" text-anchor="end">FACT</text>
+<text class="key" x="430" y="244">PK</text>
+<text class="col keycol" x="458" y="244">rating_key</text>
+<text class="typ" x="670" y="244" text-anchor="end">bigint</text>
+<text class="key" x="430" y="262">FK</text>
+<text class="col keycol" x="458" y="262">book_key</text>
+<text class="typ" x="670" y="262" text-anchor="end">int</text>
+<text class="key" x="430" y="280">FK</text>
+<text class="col keycol" x="458" y="280">author_key</text>
+<text class="typ" x="670" y="280" text-anchor="end">int</text>
+<text class="key" x="430" y="298">FK</text>
+<text class="col keycol" x="458" y="298">publisher_key</text>
+<text class="typ" x="670" y="298" text-anchor="end">int</text>
+<text class="key" x="430" y="316">FK</text>
+<text class="col keycol" x="458" y="316">user_key</text>
+<text class="typ" x="670" y="316" text-anchor="end">int</text>
+<text class="key" x="430" y="334">FK</text>
+<text class="col keycol" x="458" y="334">date_key</text>
+<text class="typ" x="670" y="334" text-anchor="end">int</text>
+<text class="col src-gr" x="458" y="352">rating_score</text>
+<text class="typ" x="670" y="352" text-anchor="end">smallint</text>
+<text class="col src-der" x="458" y="370">review_length</text>
+<text class="typ" x="670" y="370" text-anchor="end">int</text>
+<text class="col src-der" x="458" y="388">is_text_review</text>
+<text class="typ" x="670" y="388" text-anchor="end">bool</text>
+<text class="col src-gr" x="458" y="406">votes_helpful</text>
+<text class="typ" x="670" y="406" text-anchor="end">int</text>
+<line class="div" x1="428" y1="340" x2="672" y2="340"/>
+</g>
+<g class="tbl tbl-dim">
+<rect class="box" x="40" y="450" width="260" height="76" rx="6"/>
+<path class="hdr" d="M40,480 V456 Q40,450 46,450 H294 Q300,450 300,456 V480 Z"/>
+<text class="hname" x="52" y="470">Dim_User</text>
+<text class="hkind" x="290" y="469" text-anchor="end">DIMENSION</text>
+<text class="key" x="50" y="494">PK</text>
+<text class="col keycol" x="78" y="494">user_key</text>
+<text class="typ" x="290" y="494" text-anchor="end">int</text>
+<text class="col src-gr" x="78" y="512">user_id</text>
+<text class="typ" x="290" y="512" text-anchor="end">text</text>
+<line class="div" x1="48" y1="500" x2="292" y2="500"/>
+</g>
+<g class="tbl tbl-dim">
+<rect class="box" x="800" y="420" width="260" height="148" rx="6"/>
+<path class="hdr" d="M800,450 V426 Q800,420 806,420 H1054 Q1060,420 1060,426 V450 Z"/>
+<text class="hname" x="812" y="440">Dim_Date</text>
+<text class="hkind" x="1050" y="439" text-anchor="end">DIMENSION</text>
+<text class="key" x="810" y="464">PK</text>
+<text class="col keycol" x="838" y="464">date_key</text>
+<text class="typ" x="1050" y="464" text-anchor="end">int</text>
+<text class="col src-der" x="838" y="482">full_date</text>
+<text class="typ" x="1050" y="482" text-anchor="end">date</text>
+<text class="col src-der" x="838" y="500">year</text>
+<text class="typ" x="1050" y="500" text-anchor="end">smallint</text>
+<text class="col src-der" x="838" y="518">quarter</text>
+<text class="typ" x="1050" y="518" text-anchor="end">smallint</text>
+<text class="col src-der" x="838" y="536">month</text>
+<text class="typ" x="1050" y="536" text-anchor="end">smallint</text>
+<text class="col src-der" x="838" y="554">day_of_week</text>
+<text class="typ" x="1050" y="554" text-anchor="end">text</text>
+<line class="div" x1="808" y1="470" x2="1052" y2="470"/>
+</g>
+<g class="legend">
+<text class="lgtitle" x="425" y="470">Where each column comes from</text>
+<rect class="sw src-gr" x="425" y="486" width="12" height="12" rx="3"/>
+<text class="lg" x="445" y="496">Goodreads (UCSD Book Graph)</text>
+<rect class="sw src-wd" x="425" y="508" width="12" height="12" rx="3"/>
+<text class="lg" x="445" y="518">Wikidata (SPARQL)</text>
+<rect class="sw src-der" x="425" y="530" width="12" height="12" rx="3"/>
+<text class="lg" x="445" y="540">Computed in the ETL</text>
+<text class="key" x="425" y="572">PK</text>
+<text class="lg" x="449" y="572">primary key</text>
+<text class="key" x="545" y="572">FK</text>
+<text class="lg" x="569" y="572">foreign key</text>
+<line class="edge" x1="439" y1="592" x2="495" y2="592"/>
+<text class="card" x="425" y="596">1</text>
+<text class="card" x="501" y="596">N</text>
+<text class="lg" x="521" y="596">one-to-many</text>
+</g></svg>
+    </div>
+    <figcaption>Fact_Book_Ratings sits in the centre with one foreign key to each of the five dimensions. Every relationship is one-to-many. Scroll sideways on small screens.</figcaption>
+  </figure>
+
+  <div class="notes">
+    <section>
+      <h2>Grain and measures</h2>
+      <p>One row per rating (<code>rating_key</code>). <code>rating_score</code> is 1 to 5. <code>votes_helpful</code> is the review's <code>n_votes</code>. <code>review_length</code> and <code>is_text_review</code> are derived from the review text. To have ratings without text (<code>is_text_review = false</code>), the fact must be loaded from the interactions file, because the reviews file only holds text reviews.</p>
+    </section>
+    <section>
+      <h2>Column sources</h2>
+      <ul>
+        <li><code>isbn10</code> is the Goodreads field <code>isbn</code>. <code>page_count</code> is <code>num_pages</code>.</li>
+        <li><code>edition_count</code> is <code>books_count</code> in the Goodreads works file.</li>
+        <li><code>primary_genre</code> and <code>sub_genre</code> are the two genres with the most votes in the genres file.</li>
+        <li><code>nationality</code> comes from Wikidata P27, matched by Goodreads author ID.</li>
+        <li>Publishers have no Goodreads ID, so <code>country</code> needs a match on the publisher's name in Wikidata.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Modelling choices</h2>
+      <ul>
+        <li><code>Dim_User</code> only holds the user ID: the UCSD dataset anonymises users and publishes no profile data.</li>
+        <li>The fact holds one <code>author_key</code>, so a book with several authors counts only for its main author.</li>
+        <li><code>Dim_Date</code> has one role: the date the user added the book (<code>date_added</code>), the closest record Goodreads keeps of when the rating was given.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+</body></html>

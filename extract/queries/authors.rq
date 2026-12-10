@@ -1,0 +1,20 @@
+# Goodreads author ID (P2963) -> attributes of the person in Wikidata.
+# {{VALUES}} is replaced by quoted numeric Goodreads author IDs.
+SELECT ?grAuthorId ?author
+       (SAMPLE(?nameEn) AS ?name)
+       (SAMPLE(?genderEn) AS ?gender)
+       (MIN(?birth) AS ?birthDate)
+       (MIN(?death) AS ?deathDate)
+       (GROUP_CONCAT(DISTINCT ?countryEn; separator="|") AS ?countries)
+       (COUNT(DISTINCT ?award) AS ?numAwards)
+WHERE {
+  VALUES ?grAuthorId { {{VALUES}} }
+  ?author wdt:P2963 ?grAuthorId .
+  OPTIONAL { ?author rdfs:label ?nameEn . FILTER(LANG(?nameEn) = "en") }
+  OPTIONAL { ?author wdt:P21 ?g . ?g rdfs:label ?genderEn . FILTER(LANG(?genderEn) = "en") }
+  OPTIONAL { ?author wdt:P569 ?birth . FILTER(isLiteral(?birth)) }
+  OPTIONAL { ?author wdt:P570 ?death . FILTER(isLiteral(?death)) }
+  OPTIONAL { ?author wdt:P27 ?c . ?c rdfs:label ?countryEn . FILTER(LANG(?countryEn) = "en") }
+  OPTIONAL { ?author wdt:P166 ?award }
+}
+GROUP BY ?grAuthorId ?author

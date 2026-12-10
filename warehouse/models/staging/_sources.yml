@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Files written by `python -m extract`, copied as text by `python -m load`.
+    schema: raw
+    tables:
+      - name: goodreads_books
+        description: Books (editions) of the extracted genre subset of the UCSD Book Graph.
+      - name: goodreads_authors
+        description: Every Goodreads author.
+      - name: goodreads_works
+        description: Works, which group the editions of the same book.
+      - name: goodreads_book_genres
+        description: Votes per genre for each book (jsonb map).
+      - name: goodreads_reviews
+        description: Text reviews of the books in the subset.
+      - name: goodreads_interactions
+        description: Every user-book shelving of a book in the subset, rated or not.
+      - name: wikidata_authors
+        description: Wikidata people matched by Goodreads author ID (P2963).
+      - name: wikidata_publishers
+        description: Wikidata publishers matched by English label or alias.

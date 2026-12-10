@@ -1,0 +1,13 @@
+bookmart:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('PGHOST', 'localhost') }}"
+      port: "{{ env_var('PGPORT', '5432') | as_number }}"
+      user: "{{ env_var('PGUSER', 'de_user') }}"
+      password: "{{ env_var('PGPASSWORD', 'de_password') }}"
+      dbname: "{{ env_var('PGDATABASE', 'books_dw') }}"
+      schema: public
+      threads: 4
+      connect_timeout: 30

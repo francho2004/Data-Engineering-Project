@@ -1,0 +1,384 @@
+<title>Estrella de reviews YA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one wide schema plate in the middle of the page, header above, three short notes below */
+:root {
+  --bg: #f3f5f8;
+  --panel: #ffffff;
+  --fg: #19202c;
+  --muted: #5d6779;
+  --line: #c9d0db;
+  --edge: #7b8596;
+  --fact: #0d6b70;
+  --dim: #2f4f86;
+  --bridge: #6b7489;
+  --on-hdr: #ffffff;
+  --wd: #23804f;
+  --der: #a65f00;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --panel: #1a2029; --fg: #e3e8ef; --muted: #98a2b3; --line: #343d4b; --edge: #8892a3;
+    --fact: #1c8d92; --dim: #4568a8; --bridge: #5d6880; --on-hdr: #ffffff; --wd: #5cc98c; --der: #e3a24a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --panel: #1a2029; --fg: #e3e8ef; --muted: #98a2b3; --line: #343d4b; --edge: #8892a3;
+  --fact: #1c8d92; --dim: #4568a8; --bridge: #5d6880; --on-hdr: #ffffff; --wd: #5cc98c; --der: #e3a24a;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+}
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 56px;
+  display: grid; gap: 28px;
+}
+header { display: grid; gap: 10px; max-width: 72ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); }
+header strong { color: var(--fg); font-weight: 600; }
+
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.scroll { overflow-x: auto; padding: 20px; }
+.schema { display: block; width: 100%; min-width: 980px; height: auto; }
+figcaption { border-top: 1px solid var(--line); padding: 12px 20px; color: var(--muted); font-size: 14px; }
+
+.schema .box { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+.schema .tbl-fact .box { stroke: var(--fact); stroke-width: 2; }
+.schema .tbl-fact .hdr { fill: var(--fact); }
+.schema .tbl-dim .hdr { fill: var(--dim); }
+.schema .tbl-bridge .hdr { fill: var(--bridge); }
+.schema .hname { fill: var(--on-hdr); font-family: var(--font-display); font-weight: 600; font-size: 14px; }
+.schema .hkind { fill: var(--on-hdr); opacity: .78; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .08em; }
+.schema .key { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+.schema .col { font-family: var(--font-mono); font-size: 11.5px; fill: var(--fg); }
+.schema .keycol { font-weight: 600; }
+.schema .col.src-wd { fill: var(--wd); font-weight: 500; }
+.schema .col.src-der { fill: var(--der); }
+.schema .typ { fill: var(--muted); font-family: var(--font-mono); font-size: 10.5px; }
+.schema .div { stroke: var(--line); stroke-width: 1; }
+.schema .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.schema .card { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.schema .elabel { fill: var(--muted); font-family: var(--font-body); font-size: 11.5px; font-style: italic; }
+.schema .lgtitle { fill: var(--fg); font-family: var(--font-display); font-weight: 600; font-size: 13px; }
+.schema .lg { fill: var(--muted); font-family: var(--font-body); font-size: 12px; }
+.schema .sw.src-gr { fill: var(--fg); }
+.schema .sw.src-wd { fill: var(--wd); }
+.schema .sw.src-der { fill: var(--der); }
+
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.notes section { min-width: 0; display: grid; gap: 8px; align-content: start; }
+.notes h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 0; }
+.notes p, .notes ul { margin: 0; color: var(--muted); font-size: 14.5px; }
+.notes ul { padding-left: 18px; display: grid; gap: 6px; }
+code { font-family: var(--font-mono); font-size: .9em; color: var(--fg); }
+.wd { color: var(--wd); font-weight: 600; }
+.der { color: var(--der); font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Data Engineering · Milestone 1 · Kimball</span>
+    <h1>Data mart de reviews de libros Young Adult</h1>
+    <p>Esquema en estrella con <strong>una fila por review</strong> escrita por un usuario de Goodreads. Los datos de Goodreads se enriquecen con <span class="wd">Wikidata</span>, enlazando por los IDs de Goodreads que Wikidata guarda (P2963 autor, P8383 obra).</p>
+  </header>
+
+  <figure>
+    <div class="scroll">
+<svg viewBox="0 0 1290 890" role="img" aria-label="Esquema en estrella: fact_review en el centro, unida a dim_date, dim_user, dim_book y dim_author; autores y géneros se relacionan con los libros mediante tablas puente." class="schema">
+<polyline class="edge" points="135,134 135,200"/>
+<text class="card" x="127" y="149" text-anchor="middle">1</text>
+<text class="card" x="143" y="193" text-anchor="middle">N</text>
+<polyline class="edge" points="290,256 240,256"/>
+<text class="card" x="279" y="252" text-anchor="middle">1</text>
+<text class="card" x="251" y="268" text-anchor="middle">N</text>
+<polyline class="edge" points="550,346 630,346"/>
+<text class="card" x="561" y="358" text-anchor="middle">1</text>
+<text class="card" x="619" y="342" text-anchor="middle">N</text>
+<polyline class="edge" points="990,340 900,340"/>
+<text class="card" x="979" y="336" text-anchor="middle">1</text>
+<text class="card" x="911" y="352" text-anchor="middle">N</text>
+<polyline class="edge" points="765,204 765,270"/>
+<text class="card" x="757" y="219" text-anchor="middle">1</text>
+<text class="card" x="773" y="263" text-anchor="middle">N</text>
+<text class="elabel" x="777" y="241">×3 papeles: añadida · empezada · leída</text>
+<polyline class="edge" points="765,610 765,544"/>
+<text class="card" x="773" y="603" text-anchor="middle">1</text>
+<text class="card" x="757" y="559" text-anchor="middle">N</text>
+<text class="elabel" x="777" y="581">autor principal</text>
+<polyline class="edge" points="420,422 420,490"/>
+<text class="card" x="412" y="437" text-anchor="middle">1</text>
+<text class="card" x="428" y="483" text-anchor="middle">N</text>
+<polyline class="edge" points="630,720 590,720 590,580 550,580"/>
+<text class="card" x="619" y="716" text-anchor="middle">1</text>
+<text class="card" x="561" y="592" text-anchor="middle">N</text>
+<g class="tbl tbl-dim">
+<rect class="box" x="30" y="40" width="210" height="94" rx="6"/>
+<path class="hdr" d="M30,70 V46 Q30,40 36,40 H234 Q240,40 240,46 V70 Z"/>
+<text class="hname" x="42" y="60">dim_genre</text>
+<text class="hkind" x="230" y="59" text-anchor="end">DIMENSIÓN</text>
+<text class="key" x="40" y="84">PK</text>
+<text class="col keycol" x="68" y="84">genre_key</text>
+<text class="typ" x="230" y="84" text-anchor="end">int</text>
+<text class="col src-gr" x="68" y="102">genre_name</text>
+<text class="typ" x="230" y="102" text-anchor="end">text</text>
+<text class="col src-der" x="68" y="120">genre_family</text>
+<text class="typ" x="230" y="120" text-anchor="end">text</text>
+<line class="div" x1="38" y1="90" x2="232" y2="90"/>
+</g>
+<g class="tbl tbl-bridge">
+<rect class="box" x="30" y="200" width="210" height="112" rx="6"/>
+<path class="hdr" d="M30,230 V206 Q30,200 36,200 H234 Q240,200 240,206 V230 Z"/>
+<text class="hname" x="42" y="220">bridge_book_genre</text>
+<text class="hkind" x="230" y="219" text-anchor="end">PUENTE</text>
+<text class="key" x="40" y="244">FK</text>
+<text class="col keycol" x="68" y="244">book_key</text>
+<text class="typ" x="230" y="244" text-anchor="end">int</text>
+<text class="key" x="40" y="262">FK</text>
+<text class="col keycol" x="68" y="262">genre_key</text>
+<text class="typ" x="230" y="262" text-anchor="end">int</text>
+<text class="col src-gr" x="68" y="280">shelf_count</text>
+<text class="typ" x="230" y="280" text-anchor="end">int</text>
+<text class="col src-der" x="68" y="298">weight</text>
+<text class="typ" x="230" y="298" text-anchor="end">num</text>
+<line class="div" x1="38" y1="268" x2="232" y2="268"/>
+</g>
+<g class="tbl tbl-dim">
+<rect class="box" x="290" y="40" width="260" height="382" rx="6"/>
+<path class="hdr" d="M290,70 V46 Q290,40 296,40 H544 Q550,40 550,46 V70 Z"/>
+<text class="hname" x="302" y="60">dim_book</text>
+<text class="hkind" x="540" y="59" text-anchor="end">DIMENSIÓN</text>
+<text class="key" x="300" y="84">PK</text>
+<text class="col keycol" x="328" y="84">book_key</text>
+<text class="typ" x="540" y="84" text-anchor="end">int</text>
+<text class="col src-gr" x="328" y="102">book_id</text>
+<text class="typ" x="540" y="102" text-anchor="end">text</text>
+<text class="col src-gr" x="328" y="120">work_id</text>
+<text class="typ" x="540" y="120" text-anchor="end">text</text>
+<text class="col src-gr" x="328" y="138">title</text>
+<text class="typ" x="540" y="138" text-anchor="end">text</text>
+<text class="col src-gr" x="328" y="156">series_name</text>
+<text class="typ" x="540" y="156" text-anchor="end">text</text>
+<text class="col src-der" x="328" y="174">series_position</text>
+<text class="typ" x="540" y="174" text-anchor="end">text</text>
+<text class="col src-gr" x="328" y="192">publisher</text>
+<text class="typ" x="540" y="192" text-anchor="end">text</text>
+<text class="col src-gr" x="328" y="210">format</text>
+<text class="typ" x="540" y="210" text-anchor="end">text</text>
+<text class="col src-gr" x="328" y="228">num_pages</text>
+<text class="typ" x="540" y="228" text-anchor="end">int</text>
+<text class="col src-gr" x="328" y="246">language_code</text>
+<text class="typ" x="540" y="246" text-anchor="end">text</text>
+<text class="col src-gr" x="328" y="264">is_ebook</text>
+<text class="typ" x="540" y="264" text-anchor="end">bool</text>
+<text class="col src-gr" x="328" y="282">edition_year</text>
+<text class="typ" x="540" y="282" text-anchor="end">smallint</text>
+<text class="col src-gr" x="328" y="300">original_year</text>
+<text class="typ" x="540" y="300" text-anchor="end">smallint</text>
+<text class="col src-gr" x="328" y="318">gr_avg_rating</text>
+<text class="typ" x="540" y="318" text-anchor="end">num</text>
+<text class="col src-gr" x="328" y="336">gr_ratings_count</text>
+<text class="typ" x="540" y="336" text-anchor="end">int</text>
+<text class="col src-wd" x="328" y="354">wd_qid</text>
+<text class="typ" x="540" y="354" text-anchor="end">text</text>
+<text class="col src-wd" x="328" y="372">wd_original_language</text>
+<text class="typ" x="540" y="372" text-anchor="end">text</text>
+<text class="col src-wd" x="328" y="390">wd_country_origin</text>
+<text class="typ" x="540" y="390" text-anchor="end">text</text>
+<text class="col src-wd" x="328" y="408">wd_num_awards</text>
+<text class="typ" x="540" y="408" text-anchor="end">int</text>
+<line class="div" x1="298" y1="90" x2="542" y2="90"/>
+</g>
+<g class="tbl tbl-bridge">
+<rect class="box" x="290" y="490" width="260" height="130" rx="6"/>
+<path class="hdr" d="M290,520 V496 Q290,490 296,490 H544 Q550,490 550,496 V520 Z"/>
+<text class="hname" x="302" y="510">bridge_book_author</text>
+<text class="hkind" x="540" y="509" text-anchor="end">PUENTE</text>
+<text class="key" x="300" y="534">FK</text>
+<text class="col keycol" x="328" y="534">book_key</text>
+<text class="typ" x="540" y="534" text-anchor="end">int</text>
+<text class="key" x="300" y="552">FK</text>
+<text class="col keycol" x="328" y="552">author_key</text>
+<text class="typ" x="540" y="552" text-anchor="end">int</text>
+<text class="col src-gr" x="328" y="570">role</text>
+<text class="typ" x="540" y="570" text-anchor="end">text</text>
+<text class="col src-der" x="328" y="588">author_order</text>
+<text class="typ" x="540" y="588" text-anchor="end">smallint</text>
+<text class="col src-der" x="328" y="606">weight</text>
+<text class="typ" x="540" y="606" text-anchor="end">num</text>
+<line class="div" x1="298" y1="558" x2="542" y2="558"/>
+</g>
+<g class="tbl tbl-dim">
+<rect class="box" x="650" y="20" width="230" height="184" rx="6"/>
+<path class="hdr" d="M650,50 V26 Q650,20 656,20 H874 Q880,20 880,26 V50 Z"/>
+<text class="hname" x="662" y="40">dim_date</text>
+<text class="hkind" x="870" y="39" text-anchor="end">DIMENSIÓN</text>
+<text class="key" x="660" y="64">PK</text>
+<text class="col keycol" x="688" y="64">date_key</text>
+<text class="typ" x="870" y="64" text-anchor="end">int</text>
+<text class="col src-der" x="688" y="82">full_date</text>
+<text class="typ" x="870" y="82" text-anchor="end">date</text>
+<text class="col src-der" x="688" y="100">year</text>
+<text class="typ" x="870" y="100" text-anchor="end">smallint</text>
+<text class="col src-der" x="688" y="118">quarter</text>
+<text class="typ" x="870" y="118" text-anchor="end">smallint</text>
+<text class="col src-der" x="688" y="136">month</text>
+<text class="typ" x="870" y="136" text-anchor="end">smallint</text>
+<text class="col src-der" x="688" y="154">month_name</text>
+<text class="typ" x="870" y="154" text-anchor="end">text</text>
+<text class="col src-der" x="688" y="172">day_of_week</text>
+<text class="typ" x="870" y="172" text-anchor="end">text</text>
+<text class="col src-der" x="688" y="190">is_weekend</text>
+<text class="typ" x="870" y="190" text-anchor="end">bool</text>
+<line class="div" x1="658" y1="70" x2="872" y2="70"/>
+</g>
+<g class="tbl tbl-fact">
+<rect class="box" x="630" y="270" width="270" height="274" rx="6"/>
+<path class="hdr" d="M630,300 V276 Q630,270 636,270 H894 Q900,270 900,276 V300 Z"/>
+<text class="hname" x="642" y="290">fact_review</text>
+<text class="hkind" x="890" y="289" text-anchor="end">HECHO</text>
+<text class="key" x="640" y="314">DD</text>
+<text class="col keycol" x="668" y="314">review_id</text>
+<text class="typ" x="890" y="314" text-anchor="end">text</text>
+<text class="key" x="640" y="332">FK</text>
+<text class="col keycol" x="668" y="332">user_key</text>
+<text class="typ" x="890" y="332" text-anchor="end">int</text>
+<text class="key" x="640" y="350">FK</text>
+<text class="col keycol" x="668" y="350">book_key</text>
+<text class="typ" x="890" y="350" text-anchor="end">int</text>
+<text class="key" x="640" y="368">FK</text>
+<text class="col keycol" x="668" y="368">primary_author_key</text>
+<text class="typ" x="890" y="368" text-anchor="end">int</text>
+<text class="key" x="640" y="386">FK</text>
+<text class="col keycol" x="668" y="386">date_added_key</text>
+<text class="typ" x="890" y="386" text-anchor="end">int</text>
+<text class="key" x="640" y="404">FK</text>
+<text class="col keycol" x="668" y="404">date_started_key</text>
+<text class="typ" x="890" y="404" text-anchor="end">int</text>
+<text class="key" x="640" y="422">FK</text>
+<text class="col keycol" x="668" y="422">date_read_key</text>
+<text class="typ" x="890" y="422" text-anchor="end">int</text>
+<text class="col src-gr" x="668" y="440">rating</text>
+<text class="typ" x="890" y="440" text-anchor="end">smallint</text>
+<text class="col src-gr" x="668" y="458">n_votes</text>
+<text class="typ" x="890" y="458" text-anchor="end">int</text>
+<text class="col src-gr" x="668" y="476">n_comments</text>
+<text class="typ" x="890" y="476" text-anchor="end">int</text>
+<text class="col src-der" x="668" y="494">review_length_words</text>
+<text class="typ" x="890" y="494" text-anchor="end">int</text>
+<text class="col src-der" x="668" y="512">days_to_read</text>
+<text class="typ" x="890" y="512" text-anchor="end">int</text>
+<text class="col src-der" x="668" y="530">sentiment_score</text>
+<text class="typ" x="890" y="530" text-anchor="end">num</text>
+<line class="div" x1="638" y1="428" x2="892" y2="428"/>
+</g>
+<g class="tbl tbl-dim">
+<rect class="box" x="630" y="610" width="270" height="256" rx="6"/>
+<path class="hdr" d="M630,640 V616 Q630,610 636,610 H894 Q900,610 900,616 V640 Z"/>
+<text class="hname" x="642" y="630">dim_author</text>
+<text class="hkind" x="890" y="629" text-anchor="end">DIMENSIÓN</text>
+<text class="key" x="640" y="654">PK</text>
+<text class="col keycol" x="668" y="654">author_key</text>
+<text class="typ" x="890" y="654" text-anchor="end">int</text>
+<text class="col src-gr" x="668" y="672">author_id</text>
+<text class="typ" x="890" y="672" text-anchor="end">text</text>
+<text class="col src-gr" x="668" y="690">name</text>
+<text class="typ" x="890" y="690" text-anchor="end">text</text>
+<text class="col src-gr" x="668" y="708">gr_avg_rating</text>
+<text class="typ" x="890" y="708" text-anchor="end">num</text>
+<text class="col src-gr" x="668" y="726">gr_ratings_count</text>
+<text class="typ" x="890" y="726" text-anchor="end">int</text>
+<text class="col src-wd" x="668" y="744">wd_qid</text>
+<text class="typ" x="890" y="744" text-anchor="end">text</text>
+<text class="col src-wd" x="668" y="762">gender</text>
+<text class="typ" x="890" y="762" text-anchor="end">text</text>
+<text class="col src-wd" x="668" y="780">birth_year</text>
+<text class="typ" x="890" y="780" text-anchor="end">smallint</text>
+<text class="col src-wd" x="668" y="798">death_year</text>
+<text class="typ" x="890" y="798" text-anchor="end">smallint</text>
+<text class="col src-wd" x="668" y="816">country</text>
+<text class="typ" x="890" y="816" text-anchor="end">text</text>
+<text class="col src-wd" x="668" y="834">num_awards</text>
+<text class="typ" x="890" y="834" text-anchor="end">int</text>
+<text class="col src-der" x="668" y="852">wd_match_method</text>
+<text class="typ" x="890" y="852" text-anchor="end">text</text>
+<line class="div" x1="638" y1="660" x2="892" y2="660"/>
+</g>
+<g class="tbl tbl-dim">
+<rect class="box" x="990" y="300" width="270" height="148" rx="6"/>
+<path class="hdr" d="M990,330 V306 Q990,300 996,300 H1254 Q1260,300 1260,306 V330 Z"/>
+<text class="hname" x="1002" y="320">dim_user</text>
+<text class="hkind" x="1250" y="319" text-anchor="end">DIMENSIÓN</text>
+<text class="key" x="1000" y="344">PK</text>
+<text class="col keycol" x="1028" y="344">user_key</text>
+<text class="typ" x="1250" y="344" text-anchor="end">int</text>
+<text class="col src-gr" x="1028" y="362">user_id</text>
+<text class="typ" x="1250" y="362" text-anchor="end">text</text>
+<text class="col src-der" x="1028" y="380">n_reviews</text>
+<text class="typ" x="1250" y="380" text-anchor="end">int</text>
+<text class="col src-der" x="1028" y="398">avg_rating_given</text>
+<text class="typ" x="1250" y="398" text-anchor="end">num</text>
+<text class="col src-der" x="1028" y="416">rating_bias</text>
+<text class="typ" x="1250" y="416" text-anchor="end">num</text>
+<text class="col src-der" x="1028" y="434">reviewer_segment</text>
+<text class="typ" x="1250" y="434" text-anchor="end">text</text>
+<line class="div" x1="998" y1="350" x2="1252" y2="350"/>
+</g>
+<g class="legend">
+<text class="lgtitle" x="990" y="520">Origen de cada columna</text>
+<rect class="sw src-gr" x="990" y="536" width="12" height="12" rx="3"/>
+<text class="lg" x="1010" y="546">Goodreads (UCSD Book Graph)</text>
+<rect class="sw src-wd" x="990" y="558" width="12" height="12" rx="3"/>
+<text class="lg" x="1010" y="568">Wikidata (SPARQL)</text>
+<rect class="sw src-der" x="990" y="580" width="12" height="12" rx="3"/>
+<text class="lg" x="1010" y="590">Calculado en el ETL</text>
+<text class="key" x="990" y="624">PK</text>
+<text class="lg" x="1018" y="624">clave primaria (surrogate)</text>
+<text class="key" x="990" y="644">FK</text>
+<text class="lg" x="1018" y="644">clave foránea</text>
+<text class="key" x="990" y="664">DD</text>
+<text class="lg" x="1018" y="664">dimensión degenerada</text>
+<line class="edge" x1="1004" y1="688" x2="1060" y2="688"/>
+<text class="card" x="990" y="692">1</text>
+<text class="card" x="1066" y="692">N</text>
+<text class="lg" x="1086" y="692">cardinalidad</text>
+</g>
+</svg>
+    </div>
+    <figcaption>fact_review es el centro y tiene una clave hacia cada dimensión. Las relaciones N:M (libro–autor, libro–género) pasan por tablas puente con peso. Desliza horizontalmente en pantallas pequeñas.</figcaption>
+  </figure>
+
+  <div class="notes">
+    <section>
+      <h2>Grano y medidas</h2>
+      <p>Una fila = una review (<code>review_id</code>). Medidas aditivas: <code>n_votes</code>, <code>n_comments</code>, <code>review_length_words</code>. No aditivas, se promedian: <code>rating</code> (1–5, el 0 de Goodreads pasa a NULL), <code>days_to_read</code> y <code>sentiment_score</code>.</p>
+    </section>
+    <section>
+      <h2>Decisiones de modelado</h2>
+      <ul>
+        <li><code>dim_date</code> se usa en tres papeles: fecha en que se añadió, empezó y terminó la lectura.</li>
+        <li>Un libro puede tener varios autores con rol (traductor, ilustrador…). Se guardan en <code>bridge_book_author</code>. El hecho lleva además el autor principal para las consultas simples.</li>
+        <li>SCD tipo 1: el dataset es una foto fija y no hay historial que conservar.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Integración con Wikidata</h2>
+      <ul>
+        <li>Las columnas <span class="wd">verdes</span> se rellenan solo si hay match. Si no lo hay, se quedan como <code>Unknown</code>, nunca NULL en las claves.</li>
+        <li><code>wd_match_method</code> guarda cómo se resolvió la entidad: ID de Goodreads, ISBN o nombre aproximado.</li>
+        <li>Cada dimensión tiene una fila <code>key = -1</code> para los hechos sin valor (por ejemplo, una review sin fecha de lectura).</li>
+      </ul>
+    </section>
+  </div>
+</div>

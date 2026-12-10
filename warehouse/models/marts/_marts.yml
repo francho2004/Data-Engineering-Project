@@ -1,0 +1,100 @@
+version: 2
+
+# Contracts make dbt create each table with the DDL of the star schema (docs/star_schema_ddl.sql,
+# revised after the Milestone 1 feedback): types, primary keys, unique, not null and checks.
+# Foreign keys of the fact table are added by post-hooks after the bulk insert and validated in one pass,
+# which is much faster than checking each of the millions of rows while inserting.
+
+models:
+  - name: fact_book_ratings
+    description: One row per rating (1-5 stars) or text review a user gave to a book on Goodreads.
+    config:
+      contract: {enforced: true}
+      indexes:
+        - {columns: [book_key]}
+        - {columns: [author_id]}
+        - {columns: [publisher_key]}
+        - {columns: [user_id]}
+      post_hook:
+        - "{{ add_foreign_key('date_key', ref('dim_date'), 'date_key') }}"
+        - "{{ add_foreign_key('book_key', ref('dim_book'), 'book_key') }}"
+        - "{{ add_foreign_key('author_id', ref('dim_author'), 'author_id') }}"
+        - "{{ add_foreign_key('publisher_key', ref('dim_publisher'), 'publisher_key') }}"
+    constraints:
+      # Kimball: no surrogate key on the fact; the grain (date, book, user) identifies each row.
+      - {type: primary_key, columns: [date_key, book_key, user_id]}
+      # a row is a star rating, a text review, or both (review text is detected by its length)
+      - {type: check, name: fact_book_ratings_has_content, expression: "rating_score is not null or review_length > 0"}
+    columns:
+      - name: date_key
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: book_key
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: user_id
+        data_type: text
+        description: Anonymised Goodreads user ID (degenerate dimension).
+        constraints: [{type: not_null}]
+      - name: author_id
+        data_type: bigint
+        description: Goodreads ID of the book's main author.
+        constraints: [{type: not_null}]
+      - name: publisher_key
+        data_type: bigint
+        constraints: [{type: not_null}]
+      - name: rating_score
+        data_type: smallint
+        description: 1 to 5 stars; NULL when the user wrote a review without rating the book.
+        constraints: [{type: check, expression: "rating_score between 1 and 5"}]
+      - name: review_length
+        data_type: integer
+        description: Number of characters of the review text (0 for star-only ratings).
+        constraints: [{type: not_null}, {type: check, expression: "review_length >= 0"}]
+      - name: votes_helpful
+        data_type: integer
+        description: Votes the review received from other users.
+        constraints: [{type: not_null}, {type: check, expression: "votes_helpful >= 0"}]
+
+  - name: dim_book
+    description: Goodreads book (edition) with its genre classification.
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: book_key, data_type: bigint, constraints: [{type: primary_key}]}
+      - {name: book_id, data_type: bigint, constraints: [{type: unique}], description: Goodreads book ID (natural key).}
+      - {name: isbn13, data_type: text}
+      - {name: isbn10, data_type: text}
+      - {name: title, data_type: text}
+      - {name: publication_yr, data_type: smallint}
+      - {name: page_count, data_type: integer, constraints: [{type: check, expression: "page_count >= 0"}]}
+      - {name: edition_count, data_type: integer, constraints: [{type: check, expression: "edition_count >= 0"}]}
+      - {name: language_code, data_type: text}
+      - {name: primary_genre, data_type: text}
+      - {name: sub_genre, data_type: text}
+
+  - name: dim_author
+    description: Main author of the book, enriched with Wikidata nationality.
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: author_id, data_type: bigint, constraints: [{type: primary_key}], description: Goodreads author ID (single key; -1 = Unknown).}
+      - {name: author_name, data_type: text}
+      - {name: nationality, data_type: text, description: Country of citizenship from Wikidata (P27).}
+
+  - name: dim_publisher
+    description: Publisher of the book, enriched with Wikidata country.
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: publisher_key, data_type: bigint, constraints: [{type: primary_key}]}
+      - {name: publisher_name, data_type: text, constraints: [{type: not_null}, {type: unique}]}
+      - {name: country, data_type: text, description: Country from Wikidata (P17 or the parent's P17).}
+
+  - name: dim_date
+    description: Calendar date on which the rating or review was added.
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: date_key, data_type: integer, constraints: [{type: primary_key}]}
+      - {name: full_date, data_type: date, constraints: [{type: unique}]}
+      - {name: year, data_type: smallint}
+      - {name: quarter, data_type: smallint, constraints: [{type: check, expression: "quarter between 1 and 4"}]}
+      - {name: month, data_type: smallint, constraints: [{type: check, expression: "month between 1 and 12"}]}
+      - {name: day_of_week, data_type: text}

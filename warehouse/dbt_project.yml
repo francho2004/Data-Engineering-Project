@@ -1,0 +1,23 @@
+name: bookmart
+version: "1.0.0"
+config-version: 2
+profile: bookmart
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  bookmart:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: mart
+      +materialized: table
+      +persist_docs: {relation: true, columns: true}

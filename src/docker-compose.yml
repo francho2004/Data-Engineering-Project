@@ -1,0 +1,64 @@
+services:
+  postgres_dwh:
+    image: postgres:16-alpine
+    container_name: books_dwh_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: de_user
+      POSTGRES_PASSWORD: de_password
+      POSTGRES_DB: books_dw
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U de_user -d books_dw"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ---- Pipeline (one image, three steps). Run them in order:
+  #   docker compose run --rm extract     raw files -> ${HOST_DATA_DIR}/raw
+  #   docker compose run --rm load        raw files -> Postgres schema raw
+  #   docker compose run --rm transform   raw -> staging -> intermediate -> mart (dbt build: models + tests)
+  extract:
+    build: {context: .., dockerfile: Dockerfile}
+    image: bookmart-pipeline
+    profiles: ["pipeline"]
+    environment: &pipeline_env
+      DATA_DIR: /app/data
+      PGHOST: postgres_dwh
+      PGPORT: "5432"
+      PGUSER: de_user
+      PGPASSWORD: de_password
+      PGDATABASE: books_dw
+    volumes: &data_volume
+      # Keep the data outside OneDrive: set HOST_DATA_DIR in src/.env (see .env.example).
+      - ${HOST_DATA_DIR:-../data}:/app/data
+    # Wikidata datasets used by the mart: authors (nationality) and publishers (country).
+    command: ["python", "-m", "extract", "all", "--with-interactions", "--datasets", "authors", "publishers"]
+
+  load:
+    image: bookmart-pipeline
+    profiles: ["pipeline"]
+    depends_on: {postgres_dwh: {condition: service_healthy}}
+    environment: *pipeline_env
+    volumes: *data_volume
+    command: ["python", "-m", "load"]
+
+  transform:
+    image: bookmart-pipeline
+    profiles: ["pipeline"]
+    depends_on: {postgres_dwh: {condition: service_healthy}}
+    environment: *pipeline_env
+    command: ["dbt", "build", "--project-dir", "warehouse", "--profiles-dir", "warehouse"]
+
+  tests:
+    image: bookmart-pipeline
+    profiles: ["pipeline"]
+    command: ["python", "-m", "pytest", "-q", "tests"]
+
+volumes:
+  postgres_data:
+  
