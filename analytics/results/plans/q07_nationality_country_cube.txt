@@ -1,0 +1,41 @@
+Sort  (cost=880282.32..880286.09 rows=1509 width=135) (actual time=4818.491..4818.496 rows=55 loops=1)
+  Sort Key: (GROUPING(a.nationality)), (GROUPING(p.country)), (count(*)) DESC
+  Sort Method: quicksort  Memory: 29kB
+  Buffers: shared hit=16220 read=195637
+  ->  MixedAggregate  (cost=989.92..880202.64 rows=1509 width=135) (actual time=4818.339..4818.453 rows=55 loops=1)
+        Hash Key: a.nationality, p.country
+        Hash Key: a.nationality
+        Hash Key: p.country
+        Group Key: ()
+        Filter: (count(*) >= 10000)
+        Batches: 1  Memory Usage: 377kB
+        Rows Removed by Filter: 501
+        Buffers: shared hit=16220 read=195637
+        ->  Hash Join  (cost=989.92..438122.76 rows=14732853 width=25) (actual time=174.359..2762.527 rows=14731908 loops=1)
+              Hash Cond: (f.publisher_key = p.publisher_key)
+              Buffers: shared hit=16220 read=195637
+              ->  Hash Join  (cost=685.37..399128.46 rows=14732853 width=22) (actual time=2.721..1687.751 rows=14731908 loops=1)
+                    Hash Cond: (f.author_id = a.author_id)
+                    Buffers: shared hit=16146 read=195637
+                    ->  Seq Scan on fact_book_ratings f  (cost=0.00..359762.35 rows=14732853 width=18) (actual time=0.237..739.104 rows=14731908 loops=1)
+                          Filter: (rating_score IS NOT NULL)
+                          Rows Removed by Filter: 81875
+                          Buffers: shared hit=15987 read=195637
+                    ->  Hash  (cost=392.94..392.94 rows=23394 width=20) (actual time=2.362..2.363 rows=23394 loops=1)
+                          Buckets: 32768  Batches: 1  Memory Usage: 1198kB
+                          Buffers: shared hit=159
+                          ->  Seq Scan on dim_author a  (cost=0.00..392.94 rows=23394 width=20) (actual time=0.005..0.835 rows=23394 loops=1)
+                                Buffers: shared hit=159
+              ->  Hash  (cost=176.47..176.47 rows=10247 width=19) (actual time=171.521..171.522 rows=10247 loops=1)
+                    Buckets: 16384  Batches: 1  Memory Usage: 543kB
+                    Buffers: shared hit=74
+                    ->  Seq Scan on dim_publisher p  (cost=0.00..176.47 rows=10247 width=19) (actual time=170.306..170.730 rows=10247 loops=1)
+                          Buffers: shared hit=74
+Planning:
+  Buffers: shared hit=30
+Planning Time: 0.721 ms
+JIT:
+  Functions: 30
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 1.701 ms, Inlining 9.991 ms, Optimization 93.480 ms, Emission 66.877 ms, Total 172.050 ms
+Execution Time: 4820.924 ms

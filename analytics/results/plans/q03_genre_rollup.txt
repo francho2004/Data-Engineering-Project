@@ -1,0 +1,32 @@
+Sort  (cost=733600.16..733600.26 rows=37 width=137) (actual time=3684.408..3684.411 rows=42 loops=1)
+  Sort Key: (GROUPING(b.primary_genre)), (CASE WHEN (GROUPING(b.primary_genre) = 1) THEN '(all genres)'::text ELSE COALESCE(NULLIF(b.primary_genre, ''::text), 'Unknown'::text) END), (GROUPING(b.sub_genre)), (count(f.rating_score)) DESC
+  Sort Method: quicksort  Memory: 29kB
+  Buffers: shared hit=16221 read=196971
+  ->  MixedAggregate  (cost=3669.48..733599.20 rows=37 width=137) (actual time=3684.328..3684.348 rows=42 loops=1)
+        Hash Key: b.primary_genre, b.sub_genre
+        Hash Key: b.primary_genre
+        Group Key: ()
+        Filter: (count(f.rating_score) >= 1000)
+        Batches: 1  Memory Usage: 48kB
+        Rows Removed by Filter: 33
+        Buffers: shared hit=16221 read=196971
+        ->  Hash Join  (cost=3669.48..402107.32 rows=14732853 width=27) (actual time=173.410..1856.970 rows=14731908 loops=1)
+              Hash Cond: (f.book_key = b.book_key)
+              Buffers: shared hit=16221 read=196971
+              ->  Seq Scan on fact_book_ratings f  (cost=0.00..359762.35 rows=14732853 width=10) (actual time=155.623..870.751 rows=14731908 loops=1)
+                    Filter: (rating_score IS NOT NULL)
+                    Rows Removed by Filter: 81875
+                    Buffers: shared hit=14653 read=196971
+              ->  Hash  (cost=2501.99..2501.99 rows=93399 width=33) (actual time=17.349..17.349 rows=93399 loops=1)
+                    Buckets: 131072  Batches: 1  Memory Usage: 7239kB
+                    Buffers: shared hit=1568
+                    ->  Seq Scan on dim_book b  (cost=0.00..2501.99 rows=93399 width=33) (actual time=0.021..6.002 rows=93399 loops=1)
+                          Buffers: shared hit=1568
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.468 ms
+JIT:
+  Functions: 20
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 1.679 ms, Inlining 14.979 ms, Optimization 82.504 ms, Emission 58.145 ms, Total 157.307 ms
+Execution Time: 3686.818 ms

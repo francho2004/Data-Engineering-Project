@@ -1,0 +1,20 @@
+Aggregate  (cost=3062652.53..3062652.56 rows=1 width=128) (actual time=11666.911..11666.914 rows=1 loops=1)
+  Buffers: shared read=224453, temp read=182571 written=268590
+  ->  HashAggregate  (cost=2713734.98..3061070.38 rows=45204 width=73) (actual time=8126.423..11539.296 rows=273869 loops=1)
+        Group Key: f.user_id
+        Filter: (count(*) >= 10)
+        Planned Partitions: 8  Batches: 97  Memory Usage: 8345kB  Disk Usage: 861744kB
+        Rows Removed by Filter: 293937
+        Buffers: shared read=224453, temp read=182170 written=268186
+        ->  WindowAgg  (cost=0.43..780048.02 rows=14732853 width=73) (actual time=119.883..5101.285 rows=14731908 loops=1)
+              Buffers: shared read=224453, temp read=22315 written=14441
+              ->  Index Scan using "712f2f07d2bfd223a74335acd247a19e" on fact_book_ratings f  (cost=0.43..485390.96 rows=14732853 width=43) (actual time=112.689..1450.021 rows=14731908 loops=1)
+                    Filter: (rating_score IS NOT NULL)
+                    Rows Removed by Filter: 81875
+                    Buffers: shared read=224453
+Planning Time: 0.192 ms
+JIT:
+  Functions: 20
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 2.371 ms, Inlining 26.951 ms, Optimization 64.677 ms, Emission 59.106 ms, Total 153.105 ms
+Execution Time: 11737.754 ms

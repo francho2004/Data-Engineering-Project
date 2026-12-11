@@ -1,0 +1,43 @@
+primary_genre,sub_genre,n_ratings,avg_rating
+children,young-adult,107814,3.986
+children,fiction,11978,3.797
+children,(subtotal),120239,3.966
+"comics, graphic",young-adult,2583,3.623
+"comics, graphic",(subtotal),2861,3.630
+"fantasy, paranormal",young-adult,5743425,3.931
+"fantasy, paranormal",fiction,24834,4.104
+"fantasy, paranormal",romance,6097,3.966
+"fantasy, paranormal",(subtotal),5775148,3.932
+fiction,young-adult,754721,3.908
+fiction,children,16748,3.888
+fiction,"history, historical fiction, biography",8905,3.857
+fiction,"fantasy, paranormal",3569,3.849
+fiction,romance,3075,3.699
+fiction,poetry,2541,4.366
+fiction,"mystery, thriller, crime",2279,3.480
+fiction,(subtotal),792178,3.906
+"history, historical fiction, biography",fiction,14410,3.710
+"history, historical fiction, biography",young-adult,6773,3.815
+"history, historical fiction, biography",(subtotal),21379,3.741
+"mystery, thriller, crime",young-adult,151675,3.758
+"mystery, thriller, crime",fiction,4380,3.438
+"mystery, thriller, crime",(subtotal),157114,3.750
+non-fiction,young-adult,27636,3.851
+non-fiction,(subtotal),27990,3.854
+poetry,young-adult,2494,3.822
+poetry,(subtotal),2557,3.823
+romance,young-adult,583520,4.002
+romance,fiction,3908,3.736
+romance,"fantasy, paranormal",1196,3.801
+romance,(subtotal),588917,4.000
+young-adult,fiction,4500591,3.902
+young-adult,romance,1213870,3.873
+young-adult,"fantasy, paranormal",1178586,4.004
+young-adult,"mystery, thriller, crime",274535,3.781
+young-adult,children,35332,3.733
+young-adult,"history, historical fiction, biography",18463,4.222
+young-adult,Unknown,8644,3.779
+young-adult,poetry,8052,3.859
+young-adult,non-fiction,4634,3.630
+young-adult,(subtotal),7243525,3.909
+(all genres),(total),14731908,3.920

@@ -1,0 +1,30 @@
+Sort  (cost=557565.59..557566.78 rows=476 width=78) (actual time=3706.674..3706.683 rows=186 loops=1)
+  Sort Key: d.year, (CASE WHEN (GROUPING(d.quarter) = 0) THEN 'quarter'::text WHEN (GROUPING(d.month) = 0) THEN 'month'::text ELSE 'year'::text END) DESC, d.quarter, d.month
+  Sort Method: quicksort  Memory: 35kB
+  Buffers: shared hit=14704 read=196985
+  ->  HashAggregate  (cost=456588.69..557544.42 rows=476 width=78) (actual time=3706.549..3706.594 rows=186 loops=1)
+        Hash Key: d.year, d.quarter
+        Hash Key: d.year
+        Hash Key: d.year, d.month
+        Batches: 1  Memory Usage: 85kB
+        Buffers: shared hit=14704 read=196985
+        ->  Hash Join  (cost=241.62..398906.50 rows=5768219 width=8) (actual time=141.755..2015.772 rows=14813638 loops=1)
+              Hash Cond: (f.date_key = d.date_key)
+              Buffers: shared hit=14704 read=196985
+              ->  Seq Scan on fact_book_ratings f  (cost=0.00..359762.35 rows=14813835 width=6) (actual time=0.009..721.233 rows=14813783 loops=1)
+                    Buffers: shared hit=14639 read=196985
+              ->  Hash  (cost=192.12..192.12 rows=3960 width=10) (actual time=141.718..141.719 rows=3960 loops=1)
+                    Buckets: 4096  Batches: 1  Memory Usage: 203kB
+                    Buffers: shared hit=65
+                    ->  Seq Scan on dim_date d  (cost=0.00..192.12 rows=3960 width=10) (actual time=141.295..141.464 rows=3960 loops=1)
+                          Filter: (year >= 2007)
+                          Rows Removed by Filter: 6210
+                          Buffers: shared hit=65
+Planning:
+  Buffers: shared hit=13
+Planning Time: 0.195 ms
+JIT:
+  Functions: 21
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.699 ms, Inlining 8.497 ms, Optimization 75.867 ms, Emission 56.843 ms, Total 141.906 ms
+Execution Time: 3707.597 ms

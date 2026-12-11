@@ -64,6 +64,17 @@ services:
     environment: *pipeline_env
     command: ["sh", "-c", "dbt test --project-dir warehouse --profiles-dir warehouse; status=$$?; python warehouse/quality_report.py --output warehouse/target/data_quality_report.md; exit $$status"]
 
+  # Advanced analytics (Part 4): runs analytics/queries/*.sql, saves results, plans and benchmark.md.
+  #   docker compose --profile pipeline run --rm analytics
+  analytics:
+    image: bookmart-pipeline
+    profiles: ["pipeline"]
+    depends_on: {postgres_dwh: {condition: service_healthy}}
+    environment: *pipeline_env
+    volumes:
+      - ../analytics/results:/app/analytics/results
+    command: ["python", "-m", "analytics.benchmark"]
+
   tests:
     image: bookmart-pipeline
     profiles: ["pipeline"]

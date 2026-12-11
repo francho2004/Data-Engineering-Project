@@ -1,0 +1,3 @@
+rating_type,n_ratings,avg_rating,stddev_rating,pct_1,pct_2,pct_3,pct_4,pct_5
+stars only,12425129,3.924,1.015,2.3,6.4,22.3,34.4,34.5
+with review text,2306779,3.898,1.059,3.0,7.6,20.6,34.0,34.8

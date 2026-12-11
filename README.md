@@ -156,3 +156,19 @@ they are not text reviews, and they reach the fact only when they carry a star r
 
 Cleaning rules in staging: empty strings become NULL; malformed numbers and dates become NULL instead of
 failing the build; negative vote counts become 0.
+
+## Advanced analytics (Part 4)
+
+`analytics/queries/` holds one SQL file per business question of Milestone 1, using window functions
+(`RANK`, `DENSE_RANK`, `LAG`, moving `AVG`, `NTILE`), CTEs and OLAP aggregations (`ROLLUP`, `CUBE`,
+`GROUPING SETS`). `analytics/benchmark.py` runs every query (one warm-up run, then 3 timed runs), saves each
+result to `analytics/results/<query>.csv`, each `EXPLAIN (ANALYZE, BUFFERS)` plan to
+`analytics/results/plans/`, and the summary to [analytics/results/benchmark.md](analytics/results/benchmark.md).
+
+```
+docker compose -f src/docker-compose.yml --profile pipeline run --rm analytics
+docker compose -f src/docker-compose.yml --profile pipeline run --rm analytics python -m analytics.benchmark --only q05 --runs 5
+```
+
+Measured run: nine of the eleven queries take under 3.5 s. The user-bias query takes 10.5 s with a window
+function over the 14.7 M ratings and 6.9 s rewritten with a per-book `GROUP BY` and a hash join (`q05b`).

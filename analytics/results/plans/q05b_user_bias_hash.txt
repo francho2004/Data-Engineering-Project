@@ -1,0 +1,51 @@
+Aggregate  (cost=1700317.22..1700317.25 rows=1 width=128) (actual time=7691.886..7736.265 rows=1 loops=1)
+  Buffers: shared hit=90865 read=755647, temp read=274632 written=415179
+  ->  Finalize GroupAggregate  (cost=1662343.91..1698735.07 rows=45204 width=73) (actual time=6678.188..7592.859 rows=273869 loops=1)
+        Group Key: f.user_id
+        Filter: (count(*) >= 10)
+        Rows Removed by Filter: 293937
+        Buffers: shared hit=90865 read=755647, temp read=274231 written=414775
+        ->  Gather Merge  (cost=1662343.91..1693988.69 rows=271222 width=73) (actual time=6678.072..7024.089 rows=1400658 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=90865 read=755647, temp read=274231 written=414775
+              ->  Sort  (cost=1661343.89..1661682.91 rows=135611 width=73) (actual time=6651.036..6738.609 rows=466886 loops=3)
+                    Sort Key: f.user_id
+                    Sort Method: external merge  Disk: 55696kB
+                    Buffers: shared hit=90865 read=755647, temp read=274231 written=414775
+                    Worker 0:  Sort Method: external merge  Disk: 55856kB
+                    Worker 1:  Sort Method: external merge  Disk: 55728kB
+                    ->  Partial HashAggregate  (cost=1498185.99..1643756.65 rows=135611 width=73) (actual time=4621.958..6111.254 rows=466886 loops=3)
+                          Group Key: f.user_id
+                          Planned Partitions: 8  Batches: 73  Memory Usage: 8281kB  Disk Usage: 282184kB
+                          Buffers: shared hit=90849 read=755647, temp read=232426 written=372916
+                          Worker 0:  Batches: 65  Memory Usage: 8281kB  Disk Usage: 285488kB
+                          Worker 1:  Batches: 65  Memory Usage: 8281kB  Disk Usage: 285456kB
+                          ->  Hash Join  (cost=433705.57..723176.50 rows=6138689 width=67) (actual time=2512.363..3115.415 rows=4910636 loops=3)
+                                Hash Cond: (f.book_key = b.book_key)
+                                Buffers: shared hit=90849 read=755647, temp read=81101 written=128567
+                                ->  Parallel Seq Scan on fact_book_ratings f  (cost=0.00..273348.31 rows=6138689 width=43) (actual time=158.193..426.437 rows=4910636 loops=3)
+                                      Filter: (rating_score IS NOT NULL)
+                                      Rows Removed by Filter: 27292
+                                      Buffers: shared hit=16143 read=195481
+                                ->  Hash  (cost=433605.94..433605.94 rows=7970 width=40) (actual time=2354.083..2354.088 rows=92782 loops=3)
+                                      Buckets: 131072 (originally 8192)  Batches: 1 (originally 1)  Memory Usage: 5765kB
+                                      Buffers: shared hit=74706 read=560166, temp read=81101 written=128567
+                                      ->  Subquery Scan on b  (cost=433426.61..433605.94 rows=7970 width=40) (actual time=1923.753..2344.519 rows=92782 loops=3)
+                                            Buffers: shared hit=74706 read=560166, temp read=81101 written=128567
+                                            ->  HashAggregate  (cost=433426.61..433526.24 rows=7970 width=40) (actual time=1923.748..2340.480 rows=92782 loops=3)
+                                                  Group Key: fact_book_ratings.book_key
+                                                  Batches: 5  Memory Usage: 8241kB  Disk Usage: 224032kB
+                                                  Buffers: shared hit=74706 read=560166, temp read=81101 written=128567
+                                                  Worker 0:  Batches: 5  Memory Usage: 8241kB  Disk Usage: 220144kB
+                                                  Worker 1:  Batches: 5  Memory Usage: 8241kB  Disk Usage: 208912kB
+                                                  ->  Seq Scan on fact_book_ratings  (cost=0.00..359762.35 rows=14732853 width=10) (actual time=0.027..704.417 rows=14731908 loops=3)
+                                                        Filter: (rating_score IS NOT NULL)
+                                                        Rows Removed by Filter: 81875
+                                                        Buffers: shared hit=74706 read=560166
+Planning Time: 0.495 ms
+JIT:
+  Functions: 100
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 6.925 ms, Inlining 168.375 ms, Optimization 383.057 ms, Emission 265.390 ms, Total 823.747 ms
+Execution Time: 7801.740 ms

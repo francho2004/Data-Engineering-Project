@@ -1,0 +1,43 @@
+WindowAgg  (cost=321148.09..322379.06 rows=3960 width=84) (actual time=1456.972..1462.107 rows=131 loops=1)
+  Buffers: shared hit=15288 read=196569
+  ->  WindowAgg  (cost=321148.09..322240.46 rows=3960 width=44) (actual time=1456.956..1461.996 rows=131 loops=1)
+        Buffers: shared hit=15288 read=196569
+        ->  Finalize GroupAggregate  (cost=321148.09..322181.06 rows=3960 width=12) (actual time=1447.847..1452.840 rows=131 loops=1)
+              Group Key: ((date_trunc('month'::text, (d.full_date)::timestamp with time zone))::date)
+              Buffers: shared hit=15288 read=196569
+              ->  Gather Merge  (cost=321148.09..322072.16 rows=7920 width=12) (actual time=1447.828..1452.799 rows=393 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=15288 read=196569
+                    ->  Sort  (cost=320148.07..320157.97 rows=3960 width=12) (actual time=1435.986..1435.992 rows=131 loops=3)
+                          Sort Key: ((date_trunc('month'::text, (d.full_date)::timestamp with time zone))::date)
+                          Sort Method: quicksort  Memory: 30kB
+                          Buffers: shared hit=15288 read=196569
+                          Worker 0:  Sort Method: quicksort  Memory: 30kB
+                          Worker 1:  Sort Method: quicksort  Memory: 30kB
+                          ->  Partial HashAggregate  (cost=319842.13..319911.43 rows=3960 width=12) (actual time=1435.914..1435.939 rows=131 loops=3)
+                                Group Key: (date_trunc('month'::text, (d.full_date)::timestamp with time zone))::date
+                                Batches: 1  Memory Usage: 225kB
+                                Buffers: shared hit=15272 read=196569
+                                Worker 0:  Batches: 1  Memory Usage: 225kB
+                                Worker 1:  Batches: 1  Memory Usage: 225kB
+                                ->  Hash Join  (cost=241.62..307825.01 rows=2403425 width=4) (actual time=4.850..1170.088 rows=4937879 loops=3)
+                                      Hash Cond: (f.date_key = d.date_key)
+                                      Buffers: shared hit=15272 read=196569
+                                      ->  Parallel Seq Scan on fact_book_ratings f  (cost=0.00..273348.31 rows=6172431 width=4) (actual time=0.032..249.769 rows=4937928 loops=3)
+                                            Buffers: shared hit=15055 read=196569
+                                      ->  Hash  (cost=192.12..192.12 rows=3960 width=8) (actual time=4.755..4.756 rows=3960 loops=3)
+                                            Buckets: 4096  Batches: 1  Memory Usage: 187kB
+                                            Buffers: shared hit=195
+                                            ->  Seq Scan on dim_date d  (cost=0.00..192.12 rows=3960 width=8) (actual time=4.228..4.446 rows=3960 loops=3)
+                                                  Filter: (year >= 2007)
+                                                  Rows Removed by Filter: 6210
+                                                  Buffers: shared hit=195
+Planning:
+  Buffers: shared hit=13
+Planning Time: 0.344 ms
+JIT:
+  Functions: 69
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 2.434 ms, Inlining 0.000 ms, Optimization 1.611 ms, Emission 19.708 ms, Total 23.754 ms
+Execution Time: 1463.637 ms

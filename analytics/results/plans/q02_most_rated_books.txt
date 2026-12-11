@@ -1,0 +1,57 @@
+Sort  (cost=374517.48..374537.40 rows=7970 width=106) (actual time=798.225..798.310 rows=20 loops=1)
+  Sort Key: ranked.rank
+  Sort Method: quicksort  Memory: 27kB
+  Buffers: shared hit=16028 read=197180, temp read=1427 written=2080
+  ->  Subquery Scan on ranked  (cost=373761.91..374001.01 rows=7970 width=106) (actual time=798.201..798.298 rows=20 loops=1)
+        Buffers: shared hit=16028 read=197180, temp read=1427 written=2080
+        ->  WindowAgg  (cost=373761.91..373921.31 rows=7970 width=106) (actual time=798.199..798.293 rows=20 loops=1)
+              Run Condition: (dense_rank() OVER (?) <= 20)
+              Buffers: shared hit=16028 read=197180, temp read=1427 written=2080
+              ->  Sort  (cost=373761.91..373781.83 rows=7970 width=98) (actual time=798.134..798.219 rows=21 loops=1)
+                    Sort Key: s.n_ratings DESC
+                    Sort Method: external merge  Disk: 8792kB
+                    Buffers: shared hit=16028 read=197180, temp read=1427 written=2080
+                    ->  WindowAgg  (cost=373086.04..373245.44 rows=7970 width=98) (actual time=740.284..775.526 rows=93387 loops=1)
+                          Buffers: shared hit=16028 read=197180, temp read=976 written=978
+                          ->  Sort  (cost=373086.04..373105.96 rows=7970 width=90) (actual time=740.246..753.477 rows=93387 loops=1)
+                                Sort Key: b.primary_genre, s.n_ratings DESC
+                                Sort Method: external merge  Disk: 7808kB
+                                Buffers: shared hit=16028 read=197180, temp read=976 written=978
+                                ->  Hash Join  (cost=369822.39..372569.57 rows=7970 width=90) (actual time=680.364..699.938 rows=93387 loops=1)
+                                      Hash Cond: (b.book_key = s.book_key)
+                                      Buffers: shared hit=16028 read=197180
+                                      ->  Seq Scan on dim_book b  (cost=0.00..2501.99 rows=93399 width=50) (actual time=0.008..4.792 rows=93399 loops=1)
+                                            Buffers: shared hit=1568
+                                      ->  Hash  (cost=369722.77..369722.77 rows=7970 width=56) (actual time=680.290..680.371 rows=93387 loops=1)
+                                            Buckets: 131072 (originally 8192)  Batches: 1 (originally 1)  Memory Usage: 7248kB
+                                            Buffers: shared hit=14460 read=197180
+                                            ->  Subquery Scan on s  (cost=367524.25..369722.77 rows=7970 width=56) (actual time=628.728..669.627 rows=93387 loops=1)
+                                                  Buffers: shared hit=14460 read=197180
+                                                  ->  Finalize GroupAggregate  (cost=367524.25..369643.07 rows=7970 width=56) (actual time=628.725..665.361 rows=93387 loops=1)
+                                                        Group Key: f.book_key
+                                                        Buffers: shared hit=14460 read=197180
+                                                        ->  Gather Merge  (cost=367524.25..369384.04 rows=15940 width=56) (actual time=628.674..637.655 rows=94924 loops=1)
+                                                              Workers Planned: 2
+                                                              Workers Launched: 2
+                                                              Buffers: shared hit=14460 read=197180
+                                                              ->  Sort  (cost=366524.22..366544.15 rows=7970 width=56) (actual time=615.323..618.799 rows=31641 loops=3)
+                                                                    Sort Key: f.book_key
+                                                                    Sort Method: quicksort  Memory: 3784kB
+                                                                    Buffers: shared hit=14460 read=197180
+                                                                    Worker 0:  Sort Method: quicksort  Memory: 3453kB
+                                                                    Worker 1:  Sort Method: quicksort  Memory: 3336kB
+                                                                    ->  Partial HashAggregate  (cost=365928.05..366007.75 rows=7970 width=56) (actual time=606.765..610.182 rows=31641 loops=3)
+                                                                          Group Key: f.book_key
+                                                                          Batches: 1  Memory Usage: 7697kB
+                                                                          Buffers: shared hit=14444 read=197180
+                                                                          Worker 0:  Batches: 1  Memory Usage: 7185kB
+                                                                          Worker 1:  Batches: 1  Memory Usage: 6929kB
+                                                                          ->  Parallel Seq Scan on fact_book_ratings f  (cost=0.00..288779.39 rows=6171893 width=14) (actual time=7.303..253.997 rows=4937928 loops=3)
+                                                                                Filter: (book_key <> '-1'::integer)
+                                                                                Buffers: shared hit=14444 read=197180
+Planning Time: 0.172 ms
+JIT:
+  Functions: 46
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 2.008 ms, Inlining 0.000 ms, Optimization 0.872 ms, Emission 20.993 ms, Total 23.873 ms
+Execution Time: 802.353 ms

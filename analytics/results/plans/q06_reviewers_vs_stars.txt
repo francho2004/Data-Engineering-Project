@@ -1,0 +1,29 @@
+Finalize GroupAggregate  (cost=504683.60..505395.25 rows=1932 width=264) (actual time=731.494..738.631 rows=2 loops=1)
+  Group Key: (CASE WHEN (review_length > 0) THEN 'with review text'::text ELSE 'stars only'::text END)
+  Buffers: shared hit=16194 read=195446
+  ->  Gather Merge  (cost=504683.60..505134.43 rows=3864 width=144) (actual time=731.467..738.597 rows=6 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16194 read=195446
+        ->  Sort  (cost=503683.58..503688.41 rows=1932 width=144) (actual time=720.318..720.319 rows=2 loops=3)
+              Sort Key: (CASE WHEN (review_length > 0) THEN 'with review text'::text ELSE 'stars only'::text END)
+              Sort Method: quicksort  Memory: 25kB
+              Buffers: shared hit=16194 read=195446
+              Worker 0:  Sort Method: quicksort  Memory: 25kB
+              Worker 1:  Sort Method: quicksort  Memory: 25kB
+              ->  Partial HashAggregate  (cost=503549.15..503578.13 rows=1932 width=144) (actual time=720.281..720.289 rows=2 loops=3)
+                    Group Key: CASE WHEN (review_length > 0) THEN 'with review text'::text ELSE 'stars only'::text END
+                    Batches: 1  Memory Usage: 121kB
+                    Buffers: shared hit=16178 read=195446
+                    Worker 0:  Batches: 1  Memory Usage: 121kB
+                    Worker 1:  Batches: 1  Memory Usage: 121kB
+                    ->  Parallel Seq Scan on fact_book_ratings f  (cost=0.00..288695.03 rows=6138689 width=34) (actual time=92.666..363.605 rows=4910636 loops=3)
+                          Filter: (rating_score IS NOT NULL)
+                          Rows Removed by Filter: 27292
+                          Buffers: shared hit=16178 read=195446
+Planning Time: 0.111 ms
+JIT:
+  Functions: 27
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 2.191 ms, Inlining 72.675 ms, Optimization 109.130 ms, Emission 95.987 ms, Total 279.982 ms
+Execution Time: 739.778 ms

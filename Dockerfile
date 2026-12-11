@@ -12,5 +12,6 @@ COPY extract ./extract
 COPY load ./load
 COPY warehouse ./warehouse
 COPY tests ./tests
+COPY analytics ./analytics
 
 CMD ["python", "-m", "extract", "--help"]
