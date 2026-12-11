@@ -54,6 +54,16 @@ services:
     environment: *pipeline_env
     command: ["dbt", "build", "--project-dir", "warehouse", "--profiles-dir", "warehouse"]
 
+  # Data quality suite (Part 3): every dbt test, then a Markdown summary in warehouse/target/.
+  #   docker compose --profile pipeline run --rm quality
+  #   docker compose --profile pipeline run --rm quality dbt test --project-dir warehouse --profiles-dir warehouse -s tag:integrity
+  quality:
+    image: bookmart-pipeline
+    profiles: ["pipeline"]
+    depends_on: {postgres_dwh: {condition: service_healthy}}
+    environment: *pipeline_env
+    command: ["sh", "-c", "dbt test --project-dir warehouse --profiles-dir warehouse; status=$$?; python warehouse/quality_report.py --output warehouse/target/data_quality_report.md; exit $$status"]
+
   tests:
     image: bookmart-pipeline
     profiles: ["pipeline"]

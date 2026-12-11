@@ -119,12 +119,40 @@ teachers suggested:
 
 ## Data quality
 
-- **In the database.** dbt model contracts create the mart tables with the Milestone 1 DDL: types, primary
-  keys, unique, not null and check constraints. Foreign keys are added after the bulk insert and validated
-  in one pass.
-- **dbt data tests.** Every intermediate table has `unique` and `not_null` tests on its key. A custom test
-  checks that the fact table keeps every source rating.
-- **Cleaning rules in staging.**
-  - Empty strings become NULL.
-  - Malformed numbers and dates become NULL instead of failing the build.
-  - 226 reviews with a negative vote count (down to -3) are set to 0.
+Two layers of protection:
+
+- **Constraints (stop bad rows).** dbt model contracts create the mart tables with the star-schema DDL:
+  types, primary keys, unique, not null and check constraints. Foreign keys are added after the bulk insert
+  and validated in one pass.
+- **Data tests (measure and report).** 69 dbt tests, each tagged with its type, run with
+  `docker compose --profile pipeline run --rm quality`. Failing rows are stored in the schema `quality`
+  (one table per test) and `warehouse/quality_report.py` writes the summary
+  ([docs/data_quality_report.md](docs/data_quality_report.md)). A single type can be run with
+  `dbt test -s tag:integrity` (or `domain`, `volume`, `currency`).
+
+| Type | What is checked |
+|---|---|
+| integrity | Unique and not-null keys in staging, intermediate and mart; orphan checks (`relationships`) from the fact to every dimension; authors listed in books exist; share of facts pointing to the "Unknown" member (book and date 0 %, author at most 1 %, publisher at most 15 %); helpful votes only on review texts |
+| domain | Ratings in 0-5 (source) and 1-5 (mart); lengths and votes not negative; patterns of ISBN-13, ISBN-10, language code, user ID and date key; publication year 1450-2018; page count at most 5,000; negative vote counts in the raw reviews |
+| volume | `COUNT(*) > 0`; every raw table has the rows logged by the load (`raw._load_log`); the fact keeps every rating of `int_ratings`; every text review reaches the fact; minimum sizes of the fact and dimensions |
+| currency | No rating after the end of the dataset (2017) or today; ratings before the Goodreads launch (2007); `dim_date` without gaps and within 1990-2017 |
+
+Known anomalies are tests with `warn_if: '>0'` and `error_if` above a threshold: they warn when present and
+fail only if the problem grows. Last run: **61 pass, 8 warn, 0 error, 41 s**.
+
+| Warning | Rows | Decision |
+|---|---:|---|
+| ISBN-13 not `97[89]` + 10 digits | 727 | Kept as in Goodreads (10 or 12 digits, other prefixes) |
+| ISBN-10 malformed | 122 | Kept |
+| Publication year outside 1450-2018 | 98 | Kept; typos (2, 2994) and Persian-calendar years (1378-1394) |
+| Page count above 5,000 | 3 | Kept |
+| Language code `--` | 1 | Kept |
+| Negative vote counts in raw reviews | 226 | Cleaning rule: set to 0 in staging |
+| Ratings dated before 2007 | 145 | Kept; probably imported from other sites |
+| Votes on rows without review text | 343 | Kept; reviews whose text is empty in the source |
+
+The 1,246 reviews of the source file that do not appear as text reviews in the fact have an empty text:
+they are not text reviews, and they reach the fact only when they carry a star rating.
+
+Cleaning rules in staging: empty strings become NULL; malformed numbers and dates become NULL instead of
+failing the build; negative vote counts become 0.

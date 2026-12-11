@@ -21,3 +21,15 @@ models:
       +schema: mart
       +materialized: table
       +persist_docs: {relation: true, columns: true}
+
+# Data quality tests (Part 3). Singular tests take their tag from the folder:
+# tests/integrity, tests/domain, tests/volume, tests/currency.
+# Failing rows are stored in the schema "quality" for inspection (one table per test).
+data_tests:
+  bookmart:
+    +store_failures: true
+    +schema: quality
+    integrity: {+tags: [integrity]}
+    domain: {+tags: [domain]}
+    volume: {+tags: [volume]}
+    currency: {+tags: [currency]}

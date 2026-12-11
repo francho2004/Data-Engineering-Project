@@ -4,6 +4,10 @@ version: 2
 # revised after the Milestone 1 feedback): types, primary keys, unique, not null and checks.
 # Foreign keys of the fact table are added by post-hooks after the bulk insert and validated in one pass,
 # which is much faster than checking each of the millions of rows while inserting.
+#
+# Data quality (Part 3): the constraints stop a wrong row from being loaded; the data_tests below measure
+# and report quality. Each test is tagged with its type: integrity, domain, volume or currency.
+# Known anomalies use warn_if / error_if: they warn when present and fail only above a threshold.
 
 models:
   - name: fact_book_ratings
@@ -25,76 +29,176 @@ models:
       - {type: primary_key, columns: [date_key, book_key, user_id]}
       # a row is a star rating, a text review, or both (review text is detected by its length)
       - {type: check, name: fact_book_ratings_has_content, expression: "rating_score is not null or review_length > 0"}
+    data_tests:
+      - row_count_at_least: {config: {tags: [volume]}}
     columns:
       - name: date_key
         data_type: integer
         constraints: [{type: not_null}]
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_date'), field: date_key}, config: {tags: [integrity]}}
+          - unknown_share_at_most: {arguments: {max_share: 0}, config: {tags: [integrity]}}
       - name: book_key
         data_type: bigint
         constraints: [{type: not_null}]
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_book'), field: book_key}, config: {tags: [integrity]}}
+          - unknown_share_at_most: {arguments: {max_share: 0}, config: {tags: [integrity]}}
       - name: user_id
         data_type: text
         description: Anonymised Goodreads user ID (degenerate dimension).
         constraints: [{type: not_null}]
+        data_tests:
+          - matches_pattern: {arguments: {regex: '^[0-9a-f]{32}$'}, config: {tags: [domain]}}
       - name: author_id
         data_type: bigint
         description: Goodreads ID of the book's main author.
         constraints: [{type: not_null}]
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_author'), field: author_id}, config: {tags: [integrity]}}
+          - unknown_share_at_most: {arguments: {max_share: 0.01}, config: {tags: [integrity]}}
       - name: publisher_key
         data_type: bigint
         constraints: [{type: not_null}]
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_publisher'), field: publisher_key}, config: {tags: [integrity]}}
+          # 11.9 % in the measured run: books without publisher in Goodreads
+          - unknown_share_at_most: {arguments: {max_share: 0.15}, config: {tags: [integrity]}}
       - name: rating_score
         data_type: smallint
         description: 1 to 5 stars; NULL when the user wrote a review without rating the book.
         constraints: [{type: check, expression: "rating_score between 1 and 5"}]
+        data_tests:
+          - accepted_values: {arguments: {values: [1, 2, 3, 4, 5], quote: false}, config: {tags: [domain]}}
       - name: review_length
         data_type: integer
         description: Number of characters of the review text (0 for star-only ratings).
         constraints: [{type: not_null}, {type: check, expression: "review_length >= 0"}]
+        data_tests:
+          - value_between: {arguments: {min_value: 0}, config: {tags: [domain]}}
       - name: votes_helpful
         data_type: integer
         description: Votes the review received from other users.
         constraints: [{type: not_null}, {type: check, expression: "votes_helpful >= 0"}]
+        data_tests:
+          - value_between: {arguments: {min_value: 0}, config: {tags: [domain]}}
 
   - name: dim_book
     description: Goodreads book (edition) with its genre classification.
     config: {contract: {enforced: true}}
+    data_tests:
+      - row_count_at_least: {config: {tags: [volume]}}
     columns:
-      - {name: book_key, data_type: bigint, constraints: [{type: primary_key}]}
-      - {name: book_id, data_type: bigint, constraints: [{type: unique}], description: Goodreads book ID (natural key).}
-      - {name: isbn13, data_type: text}
-      - {name: isbn10, data_type: text}
-      - {name: title, data_type: text}
-      - {name: publication_yr, data_type: smallint}
-      - {name: page_count, data_type: integer, constraints: [{type: check, expression: "page_count >= 0"}]}
-      - {name: edition_count, data_type: integer, constraints: [{type: check, expression: "edition_count >= 0"}]}
-      - {name: language_code, data_type: text}
+      - name: book_key
+        data_type: bigint
+        constraints: [{type: primary_key}]
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
+      - name: book_id
+        data_type: bigint
+        description: Goodreads book ID (natural key).
+        constraints: [{type: unique}]
+        data_tests: [{unique: {config: {tags: [integrity]}}}]
+      - name: isbn13
+        data_type: text
+        data_tests:
+          # 190 malformed values in the measured run (10 or 12 digits): kept as they come from Goodreads
+          - matches_pattern:
+              arguments: {regex: '^97[89][0-9]{10}$'}
+              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>1000'}
+      - name: isbn10
+        data_type: text
+        data_tests:
+          - matches_pattern:
+              arguments: {regex: '^[0-9]{9}[0-9X]$'}
+              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>1000'}
+      - name: title
+        data_type: text
+        data_tests:
+          - not_null: {config: {tags: [domain], where: "book_key <> -1"}}
+      - name: publication_yr
+        data_type: smallint
+        data_tests:
+          # From the printing press to one year after the crawl (forthcoming editions); outside it: typos
+          - value_between:
+              arguments: {min_value: 1450, max_value: 2018}
+              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>1000'}
+      - name: page_count
+        data_type: integer
+        constraints: [{type: check, expression: "page_count >= 0"}]
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 5000}
+              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>100'}
+      - name: edition_count
+        data_type: integer
+        constraints: [{type: check, expression: "edition_count >= 0"}]
+      - name: language_code
+        data_type: text
+        data_tests:
+          - matches_pattern:
+              arguments: {regex: '^[a-z]{2,3}(-[A-Za-z]{2,3})?$'}
+              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>100'}
       - {name: primary_genre, data_type: text}
       - {name: sub_genre, data_type: text}
 
   - name: dim_author
     description: Main author of the book, enriched with Wikidata nationality.
     config: {contract: {enforced: true}}
+    data_tests:
+      - row_count_at_least: {config: {tags: [volume]}}
     columns:
-      - {name: author_id, data_type: bigint, constraints: [{type: primary_key}], description: Goodreads author ID (single key; -1 = Unknown).}
-      - {name: author_name, data_type: text}
+      - name: author_id
+        data_type: bigint
+        constraints: [{type: primary_key}]
+        description: Goodreads author ID (single key; -1 = Unknown).
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
+      - name: author_name
+        data_type: text
+        data_tests:
+          - not_null: {config: {tags: [domain]}}
       - {name: nationality, data_type: text, description: Country of citizenship from Wikidata (P27).}
 
   - name: dim_publisher
     description: Publisher of the book, enriched with Wikidata country.
     config: {contract: {enforced: true}}
+    data_tests:
+      - row_count_at_least: {config: {tags: [volume]}}
     columns:
-      - {name: publisher_key, data_type: bigint, constraints: [{type: primary_key}]}
-      - {name: publisher_name, data_type: text, constraints: [{type: not_null}, {type: unique}]}
+      - name: publisher_key
+        data_type: bigint
+        constraints: [{type: primary_key}]
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
+      - name: publisher_name
+        data_type: text
+        constraints: [{type: not_null}, {type: unique}]
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
       - {name: country, data_type: text, description: Country from Wikidata (P17 or the parent's P17).}
 
   - name: dim_date
     description: Calendar date on which the rating or review was added.
     config: {contract: {enforced: true}}
+    data_tests:
+      - row_count_at_least: {config: {tags: [volume]}}
     columns:
-      - {name: date_key, data_type: integer, constraints: [{type: primary_key}]}
-      - {name: full_date, data_type: date, constraints: [{type: unique}]}
-      - {name: year, data_type: smallint}
-      - {name: quarter, data_type: smallint, constraints: [{type: check, expression: "quarter between 1 and 4"}]}
-      - {name: month, data_type: smallint, constraints: [{type: check, expression: "month between 1 and 12"}]}
+      - name: date_key
+        data_type: integer
+        constraints: [{type: primary_key}]
+        data_tests:
+          - unique: {config: {tags: [integrity]}}
+          - not_null: {config: {tags: [integrity]}}
+          - matches_pattern: {arguments: {regex: '^(-1|(19|20)[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01]))$'}, config: {tags: [domain]}}
+      - name: full_date
+        data_type: date
+        constraints: [{type: unique}]
+        data_tests: [{unique: {config: {tags: [integrity]}}}]
+      - name: year
+        data_type: smallint
+        data_tests:
+          - value_between: {arguments: {min_value: 1990, max_value: 2017}, config: {tags: [currency]}}
+      - name: quarter
+        data_type: smallint
+        constraints: [{type: check, expression: "quarter between 1 and 4"}]
+      - name: month
+        data_type: smallint
+        constraints: [{type: check, expression: "month between 1 and 12"}]
       - {name: day_of_week, data_type: text}

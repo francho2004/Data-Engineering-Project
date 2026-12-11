@@ -1,0 +1,38 @@
+version: 2
+
+# Data quality at the source (Part 3): the raw files are checked as soon as they are typed in staging,
+# so a problem is reported where it comes from and not only in the mart.
+
+models:
+  - name: stg_goodreads__books
+    data_tests:
+      - row_count_at_least: {config: {tags: [volume]}}
+    columns:
+      - name: book_id
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
+
+  - name: stg_goodreads__authors
+    columns:
+      - name: author_id
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
+
+  - name: stg_goodreads__interactions
+    data_tests:
+      - row_count_at_least: {config: {tags: [volume]}}
+    columns:
+      - name: review_id
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
+      - name: rating
+        data_tests:
+          - accepted_values: {arguments: {values: [0, 1, 2, 3, 4, 5], quote: false}, config: {tags: [domain]}}
+      - name: date_added
+        data_tests:
+          - not_null: {config: {tags: [currency]}}
+
+  - name: stg_goodreads__reviews
+    columns:
+      - name: review_id
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
+      - name: rating
+        data_tests:
+          - accepted_values: {arguments: {values: [0, 1, 2, 3, 4, 5], quote: false}, config: {tags: [domain]}}

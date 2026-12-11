@@ -5,16 +5,16 @@ models:
     description: Grain of the fact table, before the dimension lookups.
     columns:
       - name: review_id
-        data_tests: [unique, not_null]
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
   - name: int_author_nationality
     columns:
       - name: author_id
-        data_tests: [unique, not_null]
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
   - name: int_publisher_country
     columns:
       - name: publisher_name
-        data_tests: [unique, not_null]
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
   - name: int_book_primary_author
     columns:
       - name: book_id
-        data_tests: [unique, not_null]
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
