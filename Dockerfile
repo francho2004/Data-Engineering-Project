@@ -13,5 +13,6 @@ COPY load ./load
 COPY warehouse ./warehouse
 COPY tests ./tests
 COPY analytics ./analytics
+COPY reverse_etl ./reverse_etl
 
 CMD ["python", "-m", "extract", "--help"]

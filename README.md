@@ -172,3 +172,38 @@ docker compose -f src/docker-compose.yml --profile pipeline run --rm analytics p
 
 Measured run: nine of the eleven queries take under 3.5 s. The user-bias query takes 10.5 s with a window
 function over the 14.7 M ratings and 6.9 s rewritten with a per-book `GROUP BY` and a hash join (`q05b`).
+
+## Dashboard and Reverse ETL (Part 5)
+
+Both read the **reporting** layer: three small dbt tables built from the star schema
+(`warehouse/models/reporting/`), so they answer in milliseconds instead of scanning the 14.8 M-row fact table.
+
+| Table | Rows | Content |
+|---|---:|---|
+| `reporting.rpt_book_summary` | 93,387 | Per book: ratings, average, Bayesian weighted rating (m = 100), 5-star share, rank in its genre |
+| `reporting.rpt_monthly_genre` | 1,287 | Ratings, reviews and rating sum per month and primary genre since 2007 |
+| `reporting.rpt_kpis` | 1 | Headline figures and Wikidata coverage |
+
+**Dashboard** (Streamlit, own image `dashboard/Dockerfile`):
+
+```
+docker compose -f src/docker-compose.yml --profile dashboard up -d --build dashboard
+```
+
+Open http://localhost:8501. Filters: genre, years, minimum ratings per book. Tabs: monthly trend with
+12-month moving average, best books by weighted rating and most-rated books, average rating by genre and by
+author nationality (with Wikidata coverage), and failing rows of each data quality test (schema `quality`).
+
+**Reverse ETL** (`reverse_etl/`): writes the per-book insights into `book_insights` of a separate operational
+database (`app_db`, container `bookshop_app_db`, port 5433, database `bookshop`), as a catalogue application
+would read them. The 50 best books of each genre by weighted rating are flagged `is_recommended`.
+
+```
+docker compose -f src/docker-compose.yml up -d app_db
+docker compose -f src/docker-compose.yml --profile pipeline run --rm reverse_etl
+```
+
+The sync copies the source into a temporary table and runs one `INSERT ... ON CONFLICT DO UPDATE` that only
+touches rows whose values changed, then deletes books no longer in the source, all in one transaction. Every
+run is logged in `sync_runs`. Measured: first run 92,782 inserted; second run 92,782 unchanged; after
+altering 3 rows and adding one unknown book by hand, 3 updated and 1 deleted (1.1 s).

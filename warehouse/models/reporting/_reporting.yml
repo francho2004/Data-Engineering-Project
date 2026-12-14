@@ -1,0 +1,35 @@
+version: 2
+
+# Reporting layer (Part 5): small aggregates of the star schema read by the Streamlit dashboard and by the
+# Reverse ETL. They answer in milliseconds what would take seconds on the 14.8 million-row fact table.
+
+models:
+  - name: rpt_book_summary
+    description: One row per rated book with its rating statistics, Bayesian weighted rating and rank in its genre.
+    data_tests:
+      - row_count_at_least: {arguments: {min_rows: 80000}, config: {tags: [volume]}}
+    columns:
+      - name: book_id
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
+      - name: avg_rating
+        data_tests:
+          - value_between: {arguments: {min_value: 1, max_value: 5}, config: {tags: [domain]}}
+      - name: weighted_rating
+        data_tests:
+          - value_between: {arguments: {min_value: 1, max_value: 5}, config: {tags: [domain]}}
+      - name: rank_in_genre
+        data_tests:
+          - value_between: {arguments: {min_value: 1}, config: {tags: [domain]}}
+
+  - name: rpt_monthly_genre
+    description: Ratings per month and primary genre since 2007.
+    data_tests:
+      - row_count_at_least: {arguments: {min_rows: 100}, config: {tags: [volume]}}
+    columns:
+      - name: month
+        data_tests: [{not_null: {config: {tags: [integrity]}}}]
+
+  - name: rpt_kpis
+    description: Headline figures of the mart (one row).
+    data_tests:
+      - row_count_at_least: {config: {tags: [volume]}}

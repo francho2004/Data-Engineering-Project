@@ -18,6 +18,26 @@ services:
       timeout: 5s
       retries: 5
 
+  # Operational database of a book catalogue application: target of the Reverse ETL (Part 5).
+  app_db:
+    image: postgres:16-alpine
+    container_name: bookshop_app_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app_user
+      POSTGRES_PASSWORD: app_password
+      POSTGRES_DB: bookshop
+    ports:
+      - "5433:5432"
+    volumes:
+      - app_data:/var/lib/postgresql/data
+      - ../reverse_etl/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app_user -d bookshop"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   # ---- Pipeline (one image, three steps). Run them in order:
   #   docker compose run --rm extract     raw files -> ${HOST_DATA_DIR}/raw
   #   docker compose run --rm load        raw files -> Postgres schema raw
@@ -75,6 +95,39 @@ services:
       - ../analytics/results:/app/analytics/results
     command: ["python", "-m", "analytics.benchmark"]
 
+  # Reverse ETL (Part 5): reporting.rpt_book_summary (warehouse) -> book_insights (app_db).
+  #   docker compose --profile pipeline run --rm reverse_etl
+  reverse_etl:
+    image: bookmart-pipeline
+    profiles: ["pipeline"]
+    depends_on:
+      postgres_dwh: {condition: service_healthy}
+      app_db: {condition: service_healthy}
+    environment:
+      <<: *pipeline_env
+      APP_PGHOST: app_db
+      APP_PGPORT: "5432"
+      APP_PGUSER: app_user
+      APP_PGPASSWORD: app_password
+      APP_PGDATABASE: bookshop
+    command: ["python", "-m", "reverse_etl"]
+
+  # Dashboard (Part 5): Streamlit on http://localhost:8501, reading the reporting schema.
+  #   docker compose --profile dashboard up -d --build dashboard
+  dashboard:
+    build: {context: .., dockerfile: dashboard/Dockerfile}
+    image: bookmart-dashboard
+    profiles: ["dashboard"]
+    depends_on: {postgres_dwh: {condition: service_healthy}}
+    environment:
+      PGHOST: postgres_dwh
+      PGPORT: "5432"
+      PGUSER: de_user
+      PGPASSWORD: de_password
+      PGDATABASE: books_dw
+    ports:
+      - "8501:8501"
+
   tests:
     image: bookmart-pipeline
     profiles: ["pipeline"]
@@ -82,4 +135,5 @@ services:
 
 volumes:
   postgres_data:
+  app_data:
   

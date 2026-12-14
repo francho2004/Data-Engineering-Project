@@ -21,6 +21,13 @@ models:
       +schema: mart
       +materialized: table
       +persist_docs: {relation: true, columns: true}
+    reporting:
+      +schema: reporting
+      +materialized: table
+
+vars:
+  # Bayesian weighted rating of rpt_book_summary: ratings a book needs before its own average dominates.
+  bayes_min_ratings: 100
 
 # Data quality tests (Part 3). Singular tests take their tag from the folder:
 # tests/integrity, tests/domain, tests/volume, tests/currency.
