@@ -1,21 +1,21 @@
-rank,title,primary_genre,rank_in_genre,n_ratings,n_text_reviews,avg_rating
-1,"The Hunger Games (The Hunger Games, #1)",young-adult,1,273191,18613,4.368
-2,"Twilight (Twilight, #1)","fantasy, paranormal",1,230084,10532,3.356
-3,"Catching Fire (The Hunger Games, #2)",young-adult,2,166266,11900,4.292
-4,The Fault in Our Stars,young-adult,3,163632,20738,4.267
-5,"Mockingjay (The Hunger Games, #3)",young-adult,4,157268,13534,3.990
-6,"Divergent (Divergent, #1)",young-adult,5,126486,10739,4.171
-7,"New Moon (Twilight, #2)","fantasy, paranormal",2,114385,4952,3.342
-8,"Eclipse (Twilight, #3)","fantasy, paranormal",3,111704,4009,3.528
-9,"Breaking Dawn (Twilight, #4)","fantasy, paranormal",4,108266,5412,3.507
-10,"City of Bones (The Mortal Instruments, #1)",young-adult,6,99032,8836,4.034
-11,"The Lightning Thief (Percy Jackson and the Olympians, #1)","fantasy, paranormal",5,91682,5995,4.151
-12,"Insurgent (Divergent, #2)",young-adult,7,88248,9203,4.013
-13,The Perks of Being a Wallflower,young-adult,8,82360,6750,4.172
-14,Looking for Alaska,young-adult,9,73188,7333,4.020
-15,"City of Ashes (The Mortal Instruments, #2)","fantasy, paranormal",6,63071,4485,4.158
-16,"City of Glass (The Mortal Instruments, #3)","fantasy, paranormal",7,62396,4506,4.325
-17,"Miss Peregrine’s Home for Peculiar Children (Miss Peregrine’s Peculiar Children, #1)","fantasy, paranormal",8,61766,9557,3.801
-18,"The Maze Runner (Maze Runner, #1)",young-adult,10,59404,7006,3.874
-19,Eleanor & Park,young-adult,11,55451,9585,4.126
-20,"Clockwork Angel (The Infernal Devices, #1)","fantasy, paranormal",9,50349,5127,4.305
+rank,title,primary_genre,rank_in_genre,n_editions,n_ratings,n_text_reviews,avg_rating
+1,"The Hunger Games (The Hunger Games, #1)",young-adult,1,126,291524,21827,4.368
+2,"Twilight (Twilight, #1)","fantasy, paranormal",1,92,236954,11518,3.363
+3,"Catching Fire (The Hunger Games, #2)",young-adult,2,100,183399,14028,4.291
+4,The Fault in Our Stars,young-adult,3,119,177343,23741,4.263
+5,"Mockingjay (The Hunger Games, #3)",young-adult,4,100,173378,15816,3.989
+6,"Divergent (Divergent, #1)",young-adult,5,97,165093,18239,4.188
+7,"New Moon (Twilight, #2)","fantasy, paranormal",2,64,120918,5571,3.345
+8,"Eclipse (Twilight, #3)","fantasy, paranormal",3,63,117172,4496,3.530
+9,"Breaking Dawn (Twilight, #4)","fantasy, paranormal",4,56,113022,5865,3.510
+10,"City of Bones (The Mortal Instruments, #1)",young-adult,6,112,112060,11416,4.021
+11,"Insurgent (Divergent, #2)",young-adult,7,80,100589,11060,4.005
+12,"The Lightning Thief (Percy Jackson and the Olympians, #1)","fantasy, paranormal",5,97,98388,7547,4.147
+13,The Perks of Being a Wallflower,young-adult,8,76,92793,8745,4.165
+14,Looking for Alaska,young-adult,9,95,80400,8805,4.010
+15,"Allegiant (Divergent, #3)",young-adult,10,81,75902,12538,3.531
+16,"Miss Peregrine’s Home for Peculiar Children (Miss Peregrine’s Peculiar Children, #1)","fantasy, paranormal",6,89,70651,11772,3.798
+17,"City of Ashes (The Mortal Instruments, #2)","fantasy, paranormal",7,66,70312,5748,4.148
+18,Paper Towns,young-adult,11,94,69397,8529,3.793
+19,"City of Glass (The Mortal Instruments, #3)","fantasy, paranormal",8,72,68314,5559,4.325
+20,"The Maze Runner (Maze Runner, #1)",young-adult,12,82,67067,8800,3.872

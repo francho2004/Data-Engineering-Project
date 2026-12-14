@@ -1,3 +1,4 @@
+-- No NULL country: publishers not matched in Wikidata get 'Unknown'.
 -- Publishers as written in Goodreads (whitespace normalised), with country from Wikidata when matched.
 with names as (
     select distinct publisher_name
@@ -7,8 +8,8 @@ with names as (
 select
     row_number() over (order by n.publisher_name)   as publisher_key,
     n.publisher_name,
-    p.country
+    coalesce(p.country, 'Unknown')       as country
 from names as n
 left join {{ ref('int_publisher_country') }} as p on p.publisher_name = n.publisher_name
 union all
-select -1, 'Unknown', null
+select -1, 'Unknown', 'Unknown'

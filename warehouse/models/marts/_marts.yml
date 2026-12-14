@@ -84,7 +84,7 @@ models:
           - value_between: {arguments: {min_value: 0}, config: {tags: [domain]}}
 
   - name: dim_book
-    description: Goodreads book (edition) with its genre classification.
+    description: Goodreads book edition with its work (the book all its editions share) and genre classification.
     config: {contract: {enforced: true}}
     data_tests:
       - row_count_at_least: {config: {tags: [volume]}}
@@ -98,19 +98,26 @@ models:
         description: Goodreads book ID (natural key).
         constraints: [{type: unique}]
         data_tests: [{unique: {config: {tags: [integrity]}}}]
+      - name: work_id
+        data_type: bigint
+        description: Goodreads work ID; groups the editions of the same book (-1 = Unknown).
+        constraints: [{type: not_null}]
+        data_tests: [{not_null: {config: {tags: [integrity]}}}]
       - name: isbn13
         data_type: text
+        constraints: [{type: not_null}]
         data_tests:
           # 190 malformed values in the measured run (10 or 12 digits): kept as they come from Goodreads
           - matches_pattern:
               arguments: {regex: '^97[89][0-9]{10}$'}
-              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>1000'}
+              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>1000', where: "isbn13 <> 'Unknown'"}
       - name: isbn10
         data_type: text
+        constraints: [{type: not_null}]
         data_tests:
           - matches_pattern:
               arguments: {regex: '^[0-9]{9}[0-9X]$'}
-              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>1000'}
+              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>1000', where: "isbn10 <> 'Unknown'"}
       - name: title
         data_type: text
         data_tests:
@@ -131,15 +138,16 @@ models:
               config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>100'}
       - name: edition_count
         data_type: integer
-        constraints: [{type: check, expression: "edition_count >= 0"}]
+        constraints: [{type: not_null}, {type: check, expression: "edition_count >= 1"}]
       - name: language_code
         data_type: text
+        constraints: [{type: not_null}]
         data_tests:
           - matches_pattern:
               arguments: {regex: '^[a-z]{2,3}(-[A-Za-z]{2,3})?$'}
-              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>100'}
-      - {name: primary_genre, data_type: text}
-      - {name: sub_genre, data_type: text}
+              config: {tags: [domain], severity: error, warn_if: '>0', error_if: '>100', where: "language_code <> 'Unknown'"}
+      - {name: primary_genre, data_type: text, constraints: [{type: not_null}]}
+      - {name: sub_genre, data_type: text, constraints: [{type: not_null}]}
 
   - name: dim_author
     description: Main author of the book, enriched with Wikidata nationality.
@@ -156,7 +164,10 @@ models:
         data_type: text
         data_tests:
           - not_null: {config: {tags: [domain]}}
-      - {name: nationality, data_type: text, description: Country of citizenship from Wikidata (P27).}
+      - name: nationality
+        data_type: text
+        description: Country of citizenship from Wikidata (P27); 'Unknown' when the author is not matched.
+        constraints: [{type: not_null}]
 
   - name: dim_publisher
     description: Publisher of the book, enriched with Wikidata country.
@@ -172,7 +183,10 @@ models:
         data_type: text
         constraints: [{type: not_null}, {type: unique}]
         data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
-      - {name: country, data_type: text, description: Country from Wikidata (P17 or the parent's P17).}
+      - name: country
+        data_type: text
+        description: Country from Wikidata (P17 or the parent's P17); 'Unknown' when the publisher is not matched.
+        constraints: [{type: not_null}]
 
   - name: dim_date
     description: Calendar date on which the rating or review was added.

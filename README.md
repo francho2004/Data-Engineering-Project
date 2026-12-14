@@ -104,6 +104,19 @@ teachers suggested:
 | `country` | Wikidata P17 of the publisher, or of its parent organisation (P749) |
 | `user_id` (in the fact) | Anonymised `user_id` of the interactions, kept as a degenerate dimension |
 
+## Editions, works and missing values
+
+- **Editions and works.** Goodreads gives every edition its own `book_id` (*The Hunger Games* has 126 rated
+  editions). `dim_book` keeps one row per edition, because that is what a reader rates, and carries the
+  `work_id` that groups the editions of one book. `reporting.rpt_book_summary` and query Q2 add up all the
+  editions of a work, so a book is counted and ranked once (34,911 books, 93,387 editions).
+- **No NULL in keys or text attributes.** Failed lookups point to the Unknown member (key -1). Text
+  attributes (ISBNs, language, genres, nationality, country) hold `'Unknown'` instead of NULL, enforced by
+  NOT NULL in the contracts. `edition_count` defaults to 1.
+- **NULL kept only for unknown measurements.** `publication_yr`, `page_count` and `rating_score` (text
+  reviews without stars) stay NULL when unknown: any number would be wrong and would bias averages, while
+  AVG() ignores NULLs.
+
 ## Entity resolution
 
 - **Authors:** exact match on the Goodreads author ID stored in Wikidata (P2963). If several items share the
@@ -124,7 +137,7 @@ Two layers of protection:
 - **Constraints (stop bad rows).** dbt model contracts create the mart tables with the star-schema DDL:
   types, primary keys, unique, not null and check constraints. Foreign keys are added after the bulk insert
   and validated in one pass.
-- **Data tests (measure and report).** 69 dbt tests, each tagged with its type, run with
+- **Data tests (measure and report).** 81 dbt tests, each tagged with its type, run with
   `docker compose --profile pipeline run --rm quality`. Failing rows are stored in the schema `quality`
   (one table per test) and `warehouse/quality_report.py` writes the summary
   ([docs/data_quality_report.md](docs/data_quality_report.md)). A single type can be run with

@@ -5,10 +5,12 @@ version: 2
 
 models:
   - name: rpt_book_summary
-    description: One row per rated book with its rating statistics, Bayesian weighted rating and rank in its genre.
+    description: One row per rated book (Goodreads work, all editions added up) with its rating statistics, Bayesian weighted rating and rank in its genre.
     data_tests:
-      - row_count_at_least: {arguments: {min_rows: 80000}, config: {tags: [volume]}}
+      - row_count_at_least: {arguments: {min_rows: 30000}, config: {tags: [volume]}}
     columns:
+      - name: work_id
+        data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
       - name: book_id
         data_tests: [{unique: {config: {tags: [integrity]}}}, {not_null: {config: {tags: [integrity]}}}]
       - name: avg_rating
